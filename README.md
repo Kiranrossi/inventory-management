@@ -65,6 +65,25 @@ while anything stays low (`app/api/cron/low-stock`, scheduled in
 
 Settings → Notifications shows what's missing and has a "send now" button.
 
+## Going online (free)
+
+1. Push this repository to a **private** GitHub repository.
+2. In [Vercel](https://vercel.com/new), import it (Hobby plan). Before the
+   first deploy, add the environment variables from `.env.local`
+   (Settings → Environment Variables; pasting the whole file works).
+   Set `NEXT_PUBLIC_APP_URL` to the Vercel address.
+3. Supabase → Authentication → URL Configuration: set **Site URL** to the
+   Vercel address.
+4. Google Cloud → Credentials → the OAuth client: add the Vercel address to
+   **Authorized JavaScript origins** (and to the API key's allowed websites,
+   if restricted).
+5. GitHub → the repository → Settings → Secrets and variables → Actions:
+   add `SUPABASE_DB_URL` (Supabase → Connect → Session pooler, with the
+   database password) for the nightly backup in `.github/workflows/backup.yml`.
+
+`vercel.json` runs the app in Mumbai (next to the database) and schedules
+the daily low-stock check, which also keeps the free Supabase project awake.
+
 ## Checks
 
 ```bash
@@ -81,6 +100,6 @@ confirming at the same moment.
 
 ## Free-tier notes
 
-- Supabase pauses a free project after 7 days without any activity. A daily
-  keep-alive and a nightly backup will be added with the deployment step.
+- Supabase pauses a free project after 7 days without any activity. The
+  daily low-stock check and the nightly backup both keep it awake.
 - Vercel's free Hobby plan will host the app.

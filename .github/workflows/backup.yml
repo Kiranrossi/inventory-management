@@ -1,0 +1,35 @@
+# Nightly copy of the database, kept for 30 days as a private download on
+# this repository's Actions page. Needs the repository secret SUPABASE_DB_URL:
+# Supabase → Connect → "Session pooler" connection string, with the database
+# password filled in. (Uploaded PDFs live in Supabase Storage, not here.)
+name: Nightly database backup
+
+on:
+  schedule:
+    - cron: "30 21 * * *" # 03:00 India time
+  workflow_dispatch: {}
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    container: postgres:17
+    steps:
+      - name: Dump the database
+        env:
+          DATABASE_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          set -eu
+          if [ -z "$DATABASE_URL" ]; then echo "Add the SUPABASE_DB_URL secret first."; exit 1; fi
+          stamp=$(date -u +%Y-%m-%d)
+          mkdir backup
+          # Tables, stock history, work orders, products: everything the app owns.
+          pg_dump "$DATABASE_URL" --schema=public --no-owner --no-privileges -Fc -f "backup/modulr-stock-$stamp.dump"
+          # Logins, so team members keep their accounts after a restore.
+          pg_dump "$DATABASE_URL" --data-only --table=auth.users --table=auth.identities --no-owner -Fc -f "backup/logins-$stamp.dump"
+          ls -la backup
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: database-backup-${{ github.run_number }}
+          path: backup/
+          retention-days: 30
