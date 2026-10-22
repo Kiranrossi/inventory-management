@@ -29,7 +29,7 @@ export const MAIN_NAV: NavItem[] = [
   { title: "Work orders", href: "/work-orders", icon: ClipboardList, ready: true, badge: "drafts" },
   { title: "Receive stock", href: "/receive", icon: PackagePlus, ready: true },
   { title: "To order", href: "/to-order", icon: ShoppingCart, ready: true, badge: "toOrder" },
-  { title: "Reports", href: "/reports", icon: ChartColumn, ready: false },
+  { title: "Reports", href: "/reports", icon: ChartColumn, ready: true },
 ];
 
 export const SETTINGS_NAV: NavItem[] = [

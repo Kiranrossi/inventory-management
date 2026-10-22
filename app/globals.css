@@ -28,6 +28,10 @@
   --color-border: var(--border);
   --color-destructive: var(--destructive);
   --color-success: var(--success);
+  --color-series-1: var(--series-1);
+  --color-series-2: var(--series-2);
+  --color-series-3: var(--series-3);
+  --color-series-other: var(--series-other);
   --color-warning: var(--warning);
   --color-accent-foreground: var(--accent-foreground);
   --color-accent: var(--accent);
@@ -87,6 +91,11 @@
   --sidebar-accent-foreground: oklch(0.3 0.05 210);
   --sidebar-border: oklch(0.915 0.006 247);
   --sidebar-ring: oklch(0.47 0.085 200);
+  /* Chart series: validated categorical slots (dataviz reference palette, light). */
+  --series-1: #2a78d6;
+  --series-2: #eb6834;
+  --series-3: #1baf7a;
+  --series-other: #a3a29c;
 }
 
 .dark {
@@ -123,6 +132,11 @@
   --sidebar-accent-foreground: oklch(0.96 0.005 247);
   --sidebar-border: oklch(1 0 0 / 10%);
   --sidebar-ring: oklch(0.74 0.1 195);
+  /* Same hues stepped for the dark surface (validated against it). */
+  --series-1: #3987e5;
+  --series-2: #d95926;
+  --series-3: #199e70;
+  --series-other: #6b6a65;
 }
 
 @layer base {
