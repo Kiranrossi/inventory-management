@@ -28,7 +28,11 @@ export function metresHint(value: number, unit: StockUnit): string | null {
   return unit === "mm" ? `${metres.format(value / 1000)} m` : null;
 }
 
+// Always India time: the server runs in UTC, and so do some phones' settings.
+export const TIME_ZONE = "Asia/Kolkata";
+
 const dateTime = new Intl.DateTimeFormat("en-IN", {
+  timeZone: TIME_ZONE,
   day: "numeric",
   month: "short",
   year: "numeric",
@@ -36,10 +40,10 @@ const dateTime = new Intl.DateTimeFormat("en-IN", {
   minute: "2-digit",
 });
 
-const dateOnly = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", year: "numeric" });
+const dateOnly = new Intl.DateTimeFormat("en-IN", { timeZone: TIME_ZONE, day: "numeric", month: "short", year: "numeric" });
 
-export function formatDate(iso: string): string {
-  return dateOnly.format(new Date(iso));
+export function formatDate(value: string | Date): string {
+  return dateOnly.format(typeof value === "string" ? new Date(value) : value);
 }
 
 export function formatDateTime(iso: string): string {

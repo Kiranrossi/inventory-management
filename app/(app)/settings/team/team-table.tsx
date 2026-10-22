@@ -13,6 +13,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { formatDate } from "@/lib/format";
 import { setMemberAccess } from "./actions";
 
 export type TeamMember = {
@@ -24,7 +25,6 @@ export type TeamMember = {
   joinedAt: string;
 };
 
-const dateFormat = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", year: "numeric" });
 
 export function TeamTable({ members, currentUserId }: { members: TeamMember[]; currentUserId: string }) {
   const [pending, startTransition] = useTransition();
@@ -63,7 +63,7 @@ export function TeamTable({ members, currentUserId }: { members: TeamMember[]; c
                 <p className="text-xs text-muted-foreground">{member.email}</p>
               </TableCell>
               <TableCell className="hidden text-muted-foreground sm:table-cell">
-                {dateFormat.format(new Date(member.joinedAt))}
+                {formatDate(member.joinedAt)}
               </TableCell>
               <TableCell>{ROLE_LABEL[member.role]}</TableCell>
               <TableCell>

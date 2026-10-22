@@ -85,7 +85,7 @@ export default async function ProductPage({ params }: PageProps<"/stock/[id]">) 
               isFirstCount={movements.length === 0}
               trigger={
                 <Button>
-                  <ClipboardCheck aria-hidden /> {movements.length === 0 ? "Set opening stock" : "Update after count"}
+                  <ClipboardCheck aria-hidden /> {movements.length === 0 ? "Set opening stock" : "Change stock"}
                 </Button>
               }
             />

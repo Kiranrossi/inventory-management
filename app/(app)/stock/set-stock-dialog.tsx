@@ -54,7 +54,7 @@ export function SetStockDialog({
         reason: String(formData.get("reason") ?? ""),
       });
       if (!result.ok) return setError(result.error);
-      toast.success(isFirstCount ? "Opening stock saved." : "Stock updated.");
+      toast.success(isFirstCount ? "Opening stock saved." : "Stock figure changed.");
       setOpen(false);
       setCounted("");
       router.refresh();
@@ -72,7 +72,7 @@ export function SetStockDialog({
       <DialogTrigger render={trigger} />
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>{isFirstCount ? "Set opening stock" : "Update stock after a count"}</DialogTitle>
+          <DialogTitle>{isFirstCount ? "Set opening stock" : "Change the stock figure"}</DialogTitle>
           <DialogDescription>
             {productName}. Currently {formatQty(onHand, unit)}.
           </DialogDescription>
@@ -82,7 +82,7 @@ export function SetStockDialog({
           {error && <p className="rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive">{error}</p>}
 
           <Field
-            label={isFirstCount ? "Quantity in stock now" : "Quantity counted"}
+            label="Quantity in stock now"
             htmlFor="counted"
             hint={
               <>
@@ -112,7 +112,14 @@ export function SetStockDialog({
           </Field>
 
           {!isFirstCount && (
-            <Field label="Reason" htmlFor="reason" hint="Kept in the stock history, e.g. “Monthly count” or “Damaged sheets”.">
+            <p className="rounded-lg bg-muted px-3 py-2 text-xs text-muted-foreground">
+              Use this to correct the figure, e.g. after counting the shelf. If new goods arrived from a supplier, use{" "}
+              <span className="font-medium text-foreground">Receive stock</span> instead, so the delivery is recorded.
+            </p>
+          )}
+
+          {!isFirstCount && (
+            <Field label="Reason" htmlFor="reason" hint="Kept in the stock history, e.g. “Recounted”, “Typed wrong earlier” or “Damaged sheets”.">
               <Input id="reason" name="reason" required maxLength={300} />
             </Field>
           )}

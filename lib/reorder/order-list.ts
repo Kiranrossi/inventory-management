@@ -1,4 +1,4 @@
-import { formatNumber, formatQty } from "@/lib/format";
+import { formatDate, formatNumber, formatQty } from "@/lib/format";
 import type { StockStatus } from "@/lib/products/status";
 import type { StockUnit } from "@/lib/products/units";
 
@@ -30,7 +30,7 @@ export function orderAmount(qty: number, unit: StockUnit): string {
 
 /** Plain-text order list, ready to paste into WhatsApp or an email. */
 export function orderMessage(items: ReorderItem[], { business, date }: { business: string; date: Date }): string {
-  const day = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", year: "numeric" }).format(date);
+  const day = formatDate(date);
   const byCategory = new Map<string, ReorderItem[]>();
   for (const item of items) byCategory.set(item.categoryName, [...(byCategory.get(item.categoryName) ?? []), item]);
 
