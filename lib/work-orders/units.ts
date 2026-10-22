@@ -14,9 +14,10 @@ export function toStockQuantity(quantity: number, docUnit: DocUnit | string | nu
   if (unit === "count" && COUNTED.includes(productUnit)) value = quantity;
   else if (unit === "mm" && productUnit === "mm") value = quantity;
   else if (unit === "m" && productUnit === "mm") value = quantity * 1000;
+  else if (unit === "ft" && productUnit === "mm") value = quantity * 304.8;
   return value === null ? null : Math.round(value * 1000) / 1000;
 }
 
 export function describeDocUnit(unit: DocUnit | string | null): string {
-  return unit === "mm" ? "mm" : unit === "m" ? "m" : "";
+  return unit === "mm" ? "mm" : unit === "m" ? "m" : unit === "ft" ? "ft" : "";
 }

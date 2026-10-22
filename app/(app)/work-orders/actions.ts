@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { requireMember, requireOwner } from "@/lib/auth/member";
 import { dbErrorCode, friendlyDbError } from "@/lib/db/errors";
-import type { StockUnit } from "@/lib/products/units";
+import { STOCK_UNITS, type StockUnit } from "@/lib/products/units";
 import { createClient } from "@/lib/supabase/server";
 import { IntakeError, matchParsedLines, parseWorkOrderPdf, sha256Hex, WORK_ORDER_BUCKET } from "@/lib/work-orders/intake";
 import { toStockQuantity } from "@/lib/work-orders/units";
@@ -120,6 +120,17 @@ async function lineContext(lineId: number) {
  */
 export async function setLineProduct(lineId: number, productId: number, manualQuantity?: number | string): Promise<ActionResult> {
   await requireMember();
+  const result = await linkLine(lineId, productId, "manual", manualQuantity);
+  if (result.ok) refresh(result.data.workOrderId);
+  return result.ok ? { ok: true, data: undefined } : result;
+}
+
+async function linkLine(
+  lineId: number,
+  productId: number,
+  method: "manual" | "created",
+  manualQuantity?: number | string,
+): Promise<ActionResult<{ workOrderId: number }>> {
   const ctx = await lineContext(id.parse(lineId));
   if (!ctx || ctx.line.work_orders.status !== "draft") return { ok: false, error: "This work order can no longer be changed." };
 
@@ -144,25 +155,10 @@ export async function setLineProduct(lineId: number, productId: number, manualQu
 
   const { error } = await ctx.supabase
     .from("work_order_lines")
-    .update({ product_id: productId, quantity, match_method: "manual" })
+    .update({ product_id: productId, quantity, match_method: method })
     .eq("id", lineId);
   if (error) return { ok: false, error: friendlyDbError(error) };
-  refresh(ctx.line.work_order_id);
-  return { ok: true, data: undefined };
-}
-
-export async function setLineQuantity(lineId: number, quantity: number | string): Promise<ActionResult> {
-  await requireMember();
-  const parsed = z.coerce.number().finite().positive("Enter a quantity above 0.").safeParse(quantity);
-  if (!parsed.success) return { ok: false, error: parsed.error.issues[0].message };
-  const ctx = await lineContext(id.parse(lineId));
-  if (!ctx || ctx.line.work_orders.status !== "draft") return { ok: false, error: "This work order can no longer be changed." };
-  if (!ctx.line.products) return { ok: false, error: "Choose the product first." };
-
-  const { error } = await ctx.supabase.from("work_order_lines").update({ quantity: parsed.data }).eq("id", lineId);
-  if (error) return { ok: false, error: friendlyDbError(error) };
-  refresh(ctx.line.work_order_id);
-  return { ok: true, data: undefined };
+  return { ok: true, data: { workOrderId: ctx.line.work_order_id } };
 }
 
 /** Leave a line out of the deduction (e.g. a material you don't track). */
@@ -216,4 +212,70 @@ export async function reverseWorkOrder(workOrderId: number, reason: string): Pro
   if (error) return { ok: false, error: friendlyDbError(error) };
   refresh(workOrderId);
   return { ok: true, data: undefined };
+}
+
+const newProductsSchema = z
+  .array(
+    z.object({
+      lineId: id,
+      name: z.string().trim().min(2, "Every product needs a name."),
+      categoryId: id,
+      unit: z.enum(STOCK_UNITS),
+      openingQty: z.coerce.number().finite().min(0).nullable(),
+    }),
+  )
+  .min(1)
+  .max(200);
+
+/**
+ * Creates products for several unlinked lines at once and links them. The
+ * owner may also enter what's in stock now, so the work order doesn't take
+ * a brand-new product below zero.
+ */
+export async function createProductsForLines(
+  workOrderId: number,
+  items: z.input<typeof newProductsSchema>,
+): Promise<ActionResult<{ created: number; problems: string[] }>> {
+  const member = await requireMember();
+  const parsed = newProductsSchema.safeParse(items);
+  if (!parsed.success) return { ok: false, error: parsed.error.issues[0].message };
+  const rows = parsed.data;
+  const withStock = rows.some((r) => (r.openingQty ?? 0) > 0);
+  if (withStock && member.role !== "owner") return { ok: false, error: "Only the owner can enter stock figures." };
+
+  const supabase = await createClient();
+  const { data: categories } = await supabase.from("categories").select("id, name");
+  const categoryName = new Map((categories ?? []).map((c) => [c.id, c.name]));
+  if (rows.some((r) => !categoryName.has(r.categoryId))) return { ok: false, error: "Choose a category for every product." };
+
+  // One all-or-nothing step: the owner's path also records opening stock.
+  const { error } =
+    member.role === "owner"
+      ? await supabase.rpc("import_products", {
+          p_rows: rows.map((r) => ({
+            name: r.name,
+            category: categoryName.get(r.categoryId),
+            unit: r.unit,
+            min_level: 0,
+            reorder_qty: null,
+            opening_qty: r.openingQty ?? 0,
+            brand: null,
+            sheet_size: null,
+            erp_code: null,
+          })),
+        })
+      : await supabase.from("products").insert(rows.map((r) => ({ name: r.name, category_id: r.categoryId, unit: r.unit })));
+  if (error) return { ok: false, error: friendlyDbError(error) };
+
+  const { data: created } = await supabase.from("products").select("id, name").in("name", rows.map((r) => r.name));
+  const idByName = new Map((created ?? []).map((p) => [p.name, p.id]));
+  const problems: string[] = [];
+  for (const row of rows) {
+    const productId = idByName.get(row.name);
+    const result = productId ? await linkLine(row.lineId, productId, "created") : { ok: false as const, error: "not found after creating" };
+    if (!result.ok) problems.push(`${row.name}: ${result.error}`);
+  }
+
+  refresh(workOrderId);
+  return { ok: true, data: { created: rows.length, problems } };
 }

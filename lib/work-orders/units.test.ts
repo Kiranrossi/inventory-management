@@ -10,6 +10,7 @@ describe("toStockQuantity", () => {
   it("keeps edge band lengths in mm and converts metres", () => {
     expect(toStockQuantity(19945.6, "mm", "mm")).toBe(19945.6);
     expect(toStockQuantity(2.5, "m", "mm")).toBe(2500);
+    expect(toStockQuantity(2.297, "ft", "mm")).toBe(700.126);
   });
 
   it("refuses combinations that can't be right", () => {

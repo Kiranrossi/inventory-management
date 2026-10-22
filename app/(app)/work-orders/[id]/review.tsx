@@ -11,11 +11,12 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { formatNumber, formatQty, metresHint } from "@/lib/format";
 import type { Category } from "@/lib/products/queries";
-import type { StockUnit } from "@/lib/products/units";
 import type { PickerProduct, WorkOrderDetail, WorkOrderLine } from "@/lib/work-orders/queries";
 import { cn } from "@/lib/utils";
 import { ProductFormDialog } from "../../stock/product-form-dialog";
 import { confirmWorkOrder, deleteDraft, removeLine, reverseWorkOrder, setLineProduct, type Shortage } from "../actions";
+import { guessCategoryId, guessUnit } from "@/lib/work-orders/guess";
+import { BulkCreateDialog } from "./bulk-create-dialog";
 import { ChooseProductDialog, ConfirmActionDialog } from "./line-dialogs";
 
 const METHOD_LABEL: Record<NonNullable<WorkOrderLine["matchMethod"]>, string> = {
@@ -25,18 +26,11 @@ const METHOD_LABEL: Record<NonNullable<WorkOrderLine["matchMethod"]>, string> = 
   created: "New product",
 };
 
-const letters = (text: string) => text.toLowerCase().replace(/[^a-z]/g, "");
-
-function guessUnit(line: WorkOrderLine): StockUnit {
-  if (line.rawUnit === "mm" || line.rawUnit === "m" || /edge/i.test(line.section)) return "mm";
-  if (/core|finish|board|panel/i.test(line.section)) return "sheet";
-  return "piece";
-}
-
 function documentQuantity(line: WorkOrderLine): string {
   if (line.rawQuantity === null) return "Not readable";
   if (line.rawUnit === "mm") return `${formatNumber(line.rawQuantity)} mm`;
   if (line.rawUnit === "m") return `${formatNumber(line.rawQuantity)} m`;
+  if (line.rawUnit === "ft") return `${formatNumber(line.rawQuantity)} ft`;
   return formatNumber(line.rawQuantity);
 }
 
@@ -117,6 +111,16 @@ export function WorkOrderReview({
               ? `All ${workOrder.lines.length} items are linked to products.`
               : `${unmatched} of ${workOrder.lines.length} items need a product. Choose one, create it, or remove the line.`}
           </Check>
+          {unmatched > 1 && (
+            <div className="pl-7">
+              <BulkCreateDialog
+                workOrderId={workOrder.id}
+                lines={workOrder.lines.filter((l) => !l.product)}
+                categories={categories}
+                isOwner={isOwner}
+              />
+            </div>
+          )}
           <Check ok={short === 0} warn>
             {short === 0
               ? "There is enough stock for everything."
@@ -198,7 +202,7 @@ export function WorkOrderReview({
                               initial={{
                                 name: line.rawText,
                                 unit: guessUnit(line),
-                                categoryId: categories.find((c) => letters(c.name) === letters(line.section))?.id,
+                                categoryId: guessCategoryId(line, categories),
                               }}
                               onCreated={(productId) =>
                                 run(() => setLineProduct(line.id, productId), "Linked to the new product. Set its stock on the product page.")

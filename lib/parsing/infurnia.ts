@@ -22,8 +22,8 @@ export type TextItem = {
   fontSize: number;
 };
 
-/** "count" = sheets / pieces as printed; the product decides which. */
-export type DocUnit = "count" | "mm" | "m";
+/** "count" = sheets / pieces / sets as printed; the product decides which. */
+export type DocUnit = "count" | "mm" | "m" | "ft";
 
 export type ParsedLine = {
   section: string;
@@ -91,13 +91,26 @@ function readColumns(headerItems: TextItem[]): Column[] {
   });
 }
 
+const UNIT_WORDS: [RegExp, DocUnit][] = [
+  [/^(pcs?|pieces?|nos?|numbers?|sets?|units?|sheets?)$/, "count"],
+  [/^(mm|millimet(re|er)s?)$/, "mm"],
+  [/^(m|mtrs?|met(re|er)s?)$/, "m"],
+  [/^(ft|feet|foot)$/, "ft"],
+];
+
+/**
+ * "20" → 20 count; "19945.6000 millimetre" → mm; "2.297 foot" → ft;
+ * "22 set" → count. An unknown unit word gives no quantity at all, so a
+ * person enters it rather than the app guessing.
+ */
 function parseQuantity(text: string, column: "quantity" | "length"): { value: number | null; unit: DocUnit } {
-  const match = text.replace(/,/g, "").match(/(\d+(?:\.\d+)?)\s*([a-z]*)/i);
-  if (!match) return { value: null, unit: column === "length" ? "mm" : "count" };
-  const word = match[2].toLowerCase();
-  const unit: DocUnit =
-    column === "quantity" && !word ? "count" : /^(mm|millimet(re|er)s?)$/.test(word) ? "mm" : /^(m|met(re|er)s?)$/.test(word) ? "m" : column === "length" ? "mm" : "count";
-  return { value: Number(match[1]), unit };
+  const fallback: DocUnit = column === "length" ? "mm" : "count";
+  const match = text.replace(/,/g, "").match(/^(\d+(?:\.\d+)?)\s*([a-z.]*)$/i);
+  if (!match) return { value: null, unit: fallback };
+  const word = match[2].toLowerCase().replace(/\.$/, "");
+  if (!word) return { value: Number(match[1]), unit: fallback };
+  const unit = UNIT_WORDS.find(([pattern]) => pattern.test(word))?.[1];
+  return unit ? { value: Number(match[1]), unit } : { value: null, unit: fallback };
 }
 
 function parseFooter(text: string) {
@@ -194,15 +207,35 @@ function readRows(section: Section, columns: Column[], body: TextItem[]) {
   const anchors = body.filter((i) => nearestColumn(i).kind === "no" && /^\d+$/.test(i.str.trim()));
   if (anchors.length === 0) return;
 
-  const cells = anchors.map(() => new Map<ColumnKind, TextItem[]>());
+  // Group each column's text into cells first: lines of one cell sit closer
+  // together than the padding between rows. A tall cell is vertically centred
+  // on its row number, so its middle (not its top line) decides the row.
+  const byColumn = new Map<Column, TextItem[]>();
   for (const item of body) {
     if (anchors.includes(item)) continue;
-    let row = 0;
-    for (let r = 1; r < anchors.length; r++) {
-      if (Math.abs(anchors[r].y - item.y) < Math.abs(anchors[row].y - item.y)) row = r;
+    const column = nearestColumn(item);
+    byColumn.set(column, [...(byColumn.get(column) ?? []), item]);
+  }
+  const fontSize = body.reduce((sum, i) => sum + i.fontSize, 0) / body.length;
+  const cellGap = fontSize * 2.3;
+
+  const cells = anchors.map(() => new Map<ColumnKind, TextItem[]>());
+  for (const [column, items] of byColumn) {
+    const sorted = items.sort((a, b) => b.y - a.y || a.x - b.x);
+    const blocks: TextItem[][] = [];
+    for (const item of sorted) {
+      const block = blocks.at(-1);
+      if (block && block.at(-1)!.y - item.y < cellGap) block.push(item);
+      else blocks.push([item]);
     }
-    const kind = nearestColumn(item).kind;
-    cells[row].set(kind, [...(cells[row].get(kind) ?? []), item]);
+    for (const block of blocks) {
+      const middle = (block[0].y + block.at(-1)!.y) / 2;
+      let row = 0;
+      for (let r = 1; r < anchors.length; r++) {
+        if (Math.abs(anchors[r].y - middle) < Math.abs(anchors[row].y - middle)) row = r;
+      }
+      cells[row].set(column.kind, [...(cells[row].get(column.kind) ?? []), ...block]);
+    }
   }
 
   const text = (row: Map<ColumnKind, TextItem[]>, kind: ColumnKind) =>
