@@ -113,7 +113,7 @@ function getToken(): Promise<string> {
         reject(
           new Error(
             error.type === "popup_closed"
-              ? "Google sign-in was closed before finishing."
+              ? "The Google window closed before sign-in finished. If Google showed an error in that window, try again and take a screenshot of it before closing."
               : "Google sign-in was blocked. Allow pop-ups for this site and try again.",
           ),
         ),
