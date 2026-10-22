@@ -8,6 +8,7 @@ import { STOCK_UNITS, type StockUnit } from "@/lib/products/units";
 import { createClient } from "@/lib/supabase/server";
 import { IntakeError, matchParsedLines, parseWorkOrderPdf, sha256Hex, WORK_ORDER_BUCKET } from "@/lib/work-orders/intake";
 import { toStockQuantity } from "@/lib/work-orders/units";
+import { workOrderLabel } from "@/lib/work-orders/label";
 
 type Fail = { ok: false; error: string };
 export type ActionResult<T = undefined> = { ok: true; data: T } | Fail;
@@ -36,7 +37,7 @@ export async function findUploadedFile(sha256: string): Promise<{ workOrderId: n
     .limit(1)
     .maybeSingle();
   const wo = (data?.work_orders as unknown as { id: number; name: string; wo_number: string | null }[] | undefined)?.[0];
-  return wo ? { workOrderId: wo.id, name: wo.wo_number ? `WO ${wo.wo_number} · ${wo.name}` : wo.name } : null;
+  return wo ? { workOrderId: wo.id, name: workOrderLabel(wo.wo_number, wo.name) } : null;
 }
 
 /**

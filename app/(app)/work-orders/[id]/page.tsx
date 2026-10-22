@@ -5,9 +5,10 @@ import { notFound } from "next/navigation";
 import { buttonVariants } from "@/components/ui/button";
 import { WorkOrderStatusBadge } from "@/components/work-orders/status-badge";
 import { requireMember } from "@/lib/auth/member";
-import { formatDateTime } from "@/lib/format";
+import { formatDate, formatDateTime } from "@/lib/format";
 import { listCategories } from "@/lib/products/queries";
 import { getWorkOrder, listPickerProducts } from "@/lib/work-orders/queries";
+import { workOrderLabel } from "@/lib/work-orders/label";
 import { WorkOrderReview } from "./review";
 
 export const metadata: Metadata = { title: "Work order" };
@@ -22,8 +23,11 @@ export default async function WorkOrderPage({ params }: PageProps<"/work-orders/
 
   const facts = [
     workOrder.clientName && `Client: ${workOrder.clientName}`,
-    workOrder.sourceTimestamp && `Exported from Infurnia ${formatDateTime(workOrder.sourceTimestamp)}`,
-    `Uploaded by ${workOrder.createdBy}, ${formatDateTime(workOrder.createdAt)}`,
+    workOrder.sourceTimestamp &&
+      (workOrder.parser === "infurnia-v1"
+        ? `Exported from Infurnia ${formatDateTime(workOrder.sourceTimestamp)}`
+        : `Document dated ${formatDate(workOrder.sourceTimestamp)}`),
+    `${workOrder.fileName ? "Uploaded" : "Created"} by ${workOrder.createdBy}, ${formatDateTime(workOrder.createdAt)}`,
     workOrder.confirmedAt &&
       `Deducted by ${workOrder.confirmedBy}, ${formatDateTime(workOrder.confirmedAt)}${workOrder.shortageOverride ? " (confirmed despite a shortage)" : ""}`,
     workOrder.reversedAt && `Reversed by ${workOrder.reversedBy}, ${formatDateTime(workOrder.reversedAt)}: ${workOrder.reversalReason}`,
@@ -39,8 +43,7 @@ export default async function WorkOrderPage({ params }: PageProps<"/work-orders/
         <div className="space-y-2">
           <div className="flex flex-wrap items-center gap-2">
             <h1 className="text-2xl font-semibold tracking-tight">
-              {workOrder.woNumber ? `WO ${workOrder.woNumber} · ` : ""}
-              {workOrder.name}
+              {workOrderLabel(workOrder.woNumber, workOrder.name)}
             </h1>
             <WorkOrderStatusBadge status={workOrder.status} />
           </div>

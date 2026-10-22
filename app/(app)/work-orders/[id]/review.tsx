@@ -16,6 +16,7 @@ import { cn } from "@/lib/utils";
 import { ProductFormDialog } from "../../stock/product-form-dialog";
 import { confirmWorkOrder, deleteDraft, removeLine, reverseWorkOrder, setLineProduct, type Shortage } from "../actions";
 import { guessCategoryId, guessUnit } from "@/lib/work-orders/guess";
+import { closeSuggestions, workOrderNumber } from "@/lib/work-orders/label";
 import { BulkCreateDialog } from "./bulk-create-dialog";
 import { AddItemDialog, ChooseProductDialog, ConfirmActionDialog } from "./line-dialogs";
 
@@ -218,10 +219,10 @@ export function WorkOrderReview({
                               }
                             />
                           </div>
-                          {line.suggestions.length > 0 && (
+                          {closeSuggestions(line.suggestions).length > 0 && (
                             <div className="flex flex-wrap items-center gap-1.5 text-xs">
                               <span className="text-muted-foreground">Did you mean</span>
-                              {line.suggestions.map((s) => (
+                              {closeSuggestions(line.suggestions).map((s) => (
                                 <button
                                   key={s.id}
                                   type="button"
@@ -336,7 +337,7 @@ export function WorkOrderReview({
               />
               <ConfirmActionDialog
                 title="Deduct the stock now?"
-                description={`${workOrder.lines.length} items will be taken out of stock for ${workOrder.woNumber ? `WO ${workOrder.woNumber}` : workOrder.name}.`}
+                description={`${workOrder.lines.length} items will be taken out of stock for ${workOrderNumber(workOrder.woNumber) ?? workOrder.name}.`}
                 confirmLabel="Deduct stock"
                 onConfirm={() => confirm(false)}
                 trigger={<Button disabled={unmatched > 0 || workOrder.lines.length === 0 || pending}>Confirm and deduct stock</Button>}

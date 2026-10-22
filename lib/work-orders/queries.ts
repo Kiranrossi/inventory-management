@@ -39,6 +39,8 @@ export type WorkOrderDetail = WorkOrderSummary & {
   reversalReason: string | null;
   fileName: string | null;
   fileUrl: string | null;
+  /** How the PDF was read: "infurnia-v1", "generic-v1", "manual", or null without a PDF. */
+  parser: string | null;
   warnings: string[];
   lines: WorkOrderLine[];
 };
@@ -82,7 +84,7 @@ export async function getWorkOrder(id: number): Promise<WorkOrderDetail | null> 
        creator:profiles!work_orders_created_by_fkey(full_name),
        confirmer:profiles!work_orders_confirmed_by_fkey(full_name),
        reverser:profiles!work_orders_reversed_by_fkey(full_name),
-       documents(file_name, storage_path, parse_result),
+       documents(file_name, storage_path, parser, parse_result),
        work_order_lines(id, line_no, section, raw_text, raw_quantity, raw_unit, quantity, match_method,
          products(id, name, unit, product_stock(on_hand)))`,
     )
@@ -91,7 +93,7 @@ export async function getWorkOrder(id: number): Promise<WorkOrderDetail | null> 
   if (error) throw new Error(`Could not load the work order: ${error.message}`);
   if (!wo) return null;
 
-  const document = one<{ file_name: string; storage_path: string; parse_result: { warnings?: string[] } | null }>(wo.documents);
+  const document = one<{ file_name: string; storage_path: string; parser: string; parse_result: { warnings?: string[] } | null }>(wo.documents);
   type LineRow = {
     id: number; line_no: number; section: string; raw_text: string; raw_quantity: number | null; raw_unit: string | null;
     quantity: number | null; match_method: WorkOrderLine["matchMethod"];
@@ -125,6 +127,7 @@ export async function getWorkOrder(id: number): Promise<WorkOrderDetail | null> 
     reversalReason: wo.reversal_reason,
     sourceTimestamp: wo.source_timestamp,
     fileName: document?.file_name ?? null,
+    parser: document?.parser ?? null,
     fileUrl,
     warnings: document?.parse_result?.warnings ?? [],
     lineCount: rows.length,

@@ -9,6 +9,7 @@ import { WorkOrderStatusBadge } from "@/components/work-orders/status-badge";
 import { requireMember } from "@/lib/auth/member";
 import { formatDateTime } from "@/lib/format";
 import { listWorkOrders } from "@/lib/work-orders/queries";
+import { workOrderLabel } from "@/lib/work-orders/label";
 
 export const metadata: Metadata = { title: "Work orders" };
 
@@ -68,8 +69,7 @@ export default async function WorkOrdersPage() {
                 <TableRow key={w.id} className="group relative">
                   <TableCell className="max-w-0 pl-4 whitespace-normal">
                     <Link href={`/work-orders/${w.id}`} className="font-medium after:absolute after:inset-0">
-                      {w.woNumber ? `WO ${w.woNumber} · ` : ""}
-                      {w.name}
+                      {workOrderLabel(w.woNumber, w.name)}
                     </Link>
                     {w.clientName && <p className="text-xs text-muted-foreground">{w.clientName}</p>}
                   </TableCell>

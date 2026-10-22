@@ -1,5 +1,6 @@
 import "server-only";
 import { createClient } from "@/lib/supabase/server";
+import { workOrderLabel } from "@/lib/work-orders/label";
 import type { StockStatus } from "./status";
 import type { StockUnit } from "./units";
 
@@ -140,7 +141,7 @@ export async function listMovements(productId: number, limit = 200): Promise<Mov
     workOrder: row.work_orders
       ? {
           id: row.work_orders.id,
-          label: row.work_orders.wo_number ? `WO ${row.work_orders.wo_number} · ${row.work_orders.name}` : row.work_orders.name,
+          label: workOrderLabel(row.work_orders.wo_number, row.work_orders.name),
         }
       : null,
     receiptLabel: row.receipts ? (row.receipts.invoice_no ? `Invoice ${row.receipts.invoice_no}` : "Goods received") : null,
