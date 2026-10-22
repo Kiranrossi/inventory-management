@@ -20,6 +20,16 @@ const MESSAGES: Record<string, string> = {
   work_order_number_already_confirmed: "Stock has already been deducted for this work order number:",
   insufficient_stock: "There isn't enough stock for some items.",
   shortage_needs_owner: "There isn't enough stock for some items. Only the owner can confirm anyway.",
+  import_empty: "The file has no products to import.",
+  import_invalid_rows: "Some rows are incomplete or have a wrong unit or quantity:",
+  import_duplicate_names: "These products appear more than once in the file:",
+  import_products_exist: "These products are already in your list:",
+};
+
+// Postgres unique-constraint names → what the person did wrong.
+const CONSTRAINTS: Record<string, string> = {
+  products_match_key_unique: "A product with this name already exists.",
+  categories_name_key: "A category with this name already exists.",
 };
 
 type DbError = { message: string; details?: string | null; code?: string };
@@ -29,6 +39,10 @@ export function dbErrorCode(error: DbError): string {
 }
 
 export function friendlyDbError(error: DbError): string {
+  if (error.code === "23505") {
+    const constraint = Object.keys(CONSTRAINTS).find((name) => error.message.includes(name));
+    if (constraint) return CONSTRAINTS[constraint];
+  }
   const known = MESSAGES[dbErrorCode(error)];
   if (!known) return "Something went wrong while saving. Please try again.";
   return known.endsWith(":") && error.details ? `${known} ${error.details}` : known;

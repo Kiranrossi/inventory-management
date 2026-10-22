@@ -1,0 +1,41 @@
+import type { StockUnit } from "@/lib/products/units";
+
+// Indian digit grouping (5,00,000) because that's how the workshop counts.
+const number = new Intl.NumberFormat("en-IN", { maximumFractionDigits: 3 });
+const metres = new Intl.NumberFormat("en-IN", { maximumFractionDigits: 2 });
+
+const UNIT_WORDS: Record<StockUnit, [one: string, many: string]> = {
+  sheet: ["sheet", "sheets"],
+  mm: ["mm", "mm"],
+  piece: ["pc", "pcs"],
+  set: ["set", "sets"],
+  kg: ["kg", "kg"],
+  litre: ["litre", "litres"],
+};
+
+export function formatNumber(value: number): string {
+  return number.format(value);
+}
+
+/** "35 sheets", "5,00,000 mm", "1 pc". */
+export function formatQty(value: number, unit: StockUnit): string {
+  const [one, many] = UNIT_WORDS[unit];
+  return `${number.format(value)} ${Math.abs(value) === 1 ? one : many}`;
+}
+
+/** Edge bands are stocked in mm; show metres alongside so the number is easy to picture. */
+export function metresHint(value: number, unit: StockUnit): string | null {
+  return unit === "mm" ? `${metres.format(value / 1000)} m` : null;
+}
+
+const dateTime = new Intl.DateTimeFormat("en-IN", {
+  day: "numeric",
+  month: "short",
+  year: "numeric",
+  hour: "numeric",
+  minute: "2-digit",
+});
+
+export function formatDateTime(iso: string): string {
+  return dateTime.format(new Date(iso));
+}

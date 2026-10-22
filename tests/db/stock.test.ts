@@ -91,11 +91,14 @@ describe("team and access", () => {
 });
 
 describe("products", () => {
+  it("starts with the four standard categories", async () => {
+    const { rows } = await as(db, owner, () => db.query("select name from categories order by sort_order"));
+    expect(rows.map((r) => r.name)).toEqual(["Core materials", "Finish materials", "Edge bands", "Hardware"]);
+  });
+
   it("lets the owner set up categories and products", async () => {
     await as(db, owner, async () => {
-      await db.query(
-        "insert into categories (name, sort_order) values ('Core materials', 1), ('Finish materials', 2), ('Edge bands', 3), ('Hardware', 4)",
-      );
+      await db.query("insert into categories (name) values ('Paint')");
       const core = await db.query(
         `insert into products (name, category_id, unit, min_level)
          select '16mm CCP BWP Ply - Century Club Prime', id, 'sheet', 10 from categories where name = 'Core materials'

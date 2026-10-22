@@ -20,7 +20,7 @@ export type NavItem = {
 
 export const MAIN_NAV: NavItem[] = [
   { title: "Dashboard", href: "/", icon: LayoutDashboard, ready: true },
-  { title: "Stock", href: "/stock", icon: Package, ready: false },
+  { title: "Stock", href: "/stock", icon: Package, ready: true },
   { title: "Work orders", href: "/work-orders", icon: ClipboardList, ready: false },
   { title: "Receive stock", href: "/receive", icon: PackagePlus, ready: false },
   { title: "To order", href: "/to-order", icon: ShoppingCart, ready: false },
