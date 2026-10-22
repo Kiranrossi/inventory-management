@@ -40,7 +40,8 @@ Runs entirely on free tiers.
    an hour, and the owner's approval already protects the app.
 4. **Connect the app.** Copy `.env.example` to `.env.local` and fill in the
    project URL and **publishable** key (Project Settings → API keys).
-   Never put the `service_role` / secret key in this app.
+   The secret key is only needed for the optional email below; never put it
+   in a `NEXT_PUBLIC_` variable.
 5. **Run it:**
 
    ```bash
