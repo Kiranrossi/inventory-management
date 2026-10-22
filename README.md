@@ -34,6 +34,7 @@ Runs entirely on free tiers.
    1. `20261022000100_schema.sql`
    2. `20261022000200_stock_functions.sql`
    3. `20261022000300_access_rules.sql`
+   4. …and every later file in that folder, oldest first.
 3. **Login settings.** Go to **Authentication → Sign In / Providers → Email**
    and switch **off** "Confirm email". The free plan can only send a few emails
    an hour, and the owner's approval already protects the app.
@@ -49,6 +50,19 @@ Runs entirely on free tiers.
 
    Open <http://localhost:3000>, choose **Create an account**, and sign up
    yourself first: that account becomes the owner.
+
+## Daily low-stock email (optional)
+
+Owners get an email when a product newly runs low, and a weekly reminder
+while anything stays low (`app/api/cron/low-stock`, scheduled in
+`vercel.json`). It needs, on the server only:
+
+- `SUPABASE_SECRET_KEY`: Supabase → Project Settings → API Keys → Secret keys
+- `RESEND_API_KEY`: a free [Resend](https://resend.com) account. Until you
+  verify a domain in Resend, mail only reaches the address you signed up with.
+- `CRON_SECRET`: any long random text (Vercel sends it with the daily call)
+
+Settings → Notifications shows what's missing and has a "send now" button.
 
 ## Checks
 

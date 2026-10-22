@@ -2,8 +2,9 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { supabaseEnv } from "./env";
 
-/** Pages a signed-out visitor may open. Everything else needs a login. */
-const PUBLIC_PATHS = ["/login", "/signup"];
+/** Pages a signed-out visitor may open. Everything else needs a login.
+ * (/api/cron checks its own secret.) */
+const PUBLIC_PATHS = ["/login", "/signup", "/api/cron"];
 /** Pages a signed-in user has no reason to see. */
 const SIGNED_OUT_ONLY = ["/login", "/signup"];
 

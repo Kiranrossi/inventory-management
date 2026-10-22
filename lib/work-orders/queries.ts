@@ -152,7 +152,8 @@ export async function getWorkOrder(id: number): Promise<WorkOrderDetail | null> 
   };
 }
 
-export type PickerProduct = { id: number; name: string; unit: StockUnit; categoryName: string; onHand: number };
+export type { PickerProduct } from "@/components/products/product-picker-list";
+import type { PickerProduct } from "@/components/products/product-picker-list";
 
 /** Every active product, for the "choose product" search. */
 export async function listPickerProducts(): Promise<PickerProduct[]> {

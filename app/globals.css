@@ -136,3 +136,17 @@
     @apply font-sans;
   }
 }
+
+/* Printing (e.g. the To order list): just the page content, on white. */
+@media print {
+  [data-slot="sidebar"],
+  [data-slot="sidebar-gap"],
+  [data-slot="sidebar-container"],
+  [data-sonner-toaster],
+  nextjs-portal {
+    display: none !important;
+  }
+  body {
+    background: white;
+  }
+}

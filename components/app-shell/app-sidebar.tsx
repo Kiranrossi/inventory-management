@@ -18,10 +18,10 @@ import {
   useSidebar,
 } from "@/components/ui/sidebar";
 import type { Member } from "@/lib/auth/member";
-import { MAIN_NAV, type NavItem, SETTINGS_NAV } from "./nav";
+import { MAIN_NAV, type NavCounts, type NavItem, SETTINGS_NAV } from "./nav";
 import { UserMenu } from "./user-menu";
 
-export function AppSidebar({ member }: { member: Member }) {
+export function AppSidebar({ member, counts }: { member: Member; counts: NavCounts }) {
   const settings = SETTINGS_NAV.filter((item) => !item.ownerOnly || member.role === "owner");
 
   return (
@@ -30,8 +30,8 @@ export function AppSidebar({ member }: { member: Member }) {
         <BrandMark />
       </SidebarHeader>
       <SidebarContent>
-        <NavGroup items={MAIN_NAV} />
-        {settings.length > 0 && <NavGroup label="Settings" items={settings} />}
+        <NavGroup items={MAIN_NAV} counts={counts} />
+        {settings.length > 0 && <NavGroup label="Settings" items={settings} counts={counts} />}
       </SidebarContent>
       <SidebarFooter>
         <UserMenu member={member} />
@@ -40,7 +40,7 @@ export function AppSidebar({ member }: { member: Member }) {
   );
 }
 
-function NavGroup({ label, items }: { label?: string; items: NavItem[] }) {
+function NavGroup({ label, items, counts }: { label?: string; items: NavItem[]; counts: NavCounts }) {
   const pathname = usePathname();
   const { setOpenMobile } = useSidebar();
 
@@ -55,6 +55,14 @@ function NavGroup({ label, items }: { label?: string; items: NavItem[] }) {
               <>
                 <item.icon aria-hidden />
                 <span>{item.title}</span>
+                {item.badge && counts[item.badge] > 0 && (
+                  <span
+                    className="ml-auto rounded-full bg-warning/15 px-1.5 text-xs font-medium tabular-nums text-warning"
+                    aria-label={`${counts[item.badge]} waiting`}
+                  >
+                    {counts[item.badge]}
+                  </span>
+                )}
                 {!item.ready && (
                   <Badge variant="outline" className="ml-auto text-[10px] text-muted-foreground">
                     Soon
