@@ -64,21 +64,28 @@ export async function processUpload(input: {
   }
 
   try {
-    const parsed = await parseWorkOrderPdf(bytes);
-    const lines = await matchParsedLines(supabase, parsed.lines);
+    const result = await parseWorkOrderPdf(bytes);
+    const parsed = result.parsed;
+    const lines = parsed ? await matchParsedLines(supabase, parsed.lines) : [];
+    const fileTitle = input.fileName.replace(/\.pdf$/i, "").slice(0, 200);
     const { data, error } = await supabase.rpc("create_work_order_draft", {
       p_document: {
         file_name: input.fileName.slice(0, 200),
         storage_path: input.storagePath,
         sha256,
-        parser: parsed.parser,
-        parse_result: { sections: parsed.sections.map((s) => ({ title: s.title, expectedRows: s.expectedRows, rows: s.lines.length })), warnings: parsed.warnings },
+        parser: parsed?.parser ?? "manual",
+        parse_result: parsed
+          ? {
+              sections: parsed.sections.map((s) => ({ title: s.title, expectedRows: s.expectedRows, rows: s.lines.length })),
+              warnings: parsed.warnings,
+            }
+          : { sections: [], warnings: [result.reason] },
       },
       p_work_order: {
-        wo_number: parsed.woNumber,
-        name: parsed.woName ?? input.fileName.replace(/\.pdf$/i, ""),
-        client_name: parsed.clientName,
-        source_timestamp: parsed.producedAt,
+        wo_number: parsed?.woNumber ?? null,
+        name: parsed?.woName ?? fileTitle,
+        client_name: parsed?.clientName ?? null,
+        source_timestamp: parsed?.producedAt ?? null,
       },
       p_lines: lines,
     });
@@ -278,4 +285,58 @@ export async function createProductsForLines(
 
   refresh(workOrderId);
   return { ok: true, data: { created: rows.length, problems } };
+}
+
+const manualSchema = z.object({
+  name: z.string().trim().min(2, "Give the work order a name.").max(200),
+  woNumber: z.string().trim().max(50).optional(),
+  clientName: z.string().trim().max(200).optional(),
+});
+
+/** A work order with no PDF: the items are added by hand on the next screen. */
+export async function createManualWorkOrder(input: z.input<typeof manualSchema>): Promise<ActionResult<{ id: number }>> {
+  await requireMember();
+  const parsed = manualSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, error: parsed.error.issues[0].message };
+
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("create_work_order_draft", {
+    p_document: null,
+    p_work_order: { name: parsed.data.name, wo_number: parsed.data.woNumber || null, client_name: parsed.data.clientName || null },
+    p_lines: [],
+  });
+  if (error) return { ok: false, error: friendlyDbError(error) };
+  refresh();
+  return { ok: true, data: { id: Number(data) } };
+}
+
+/** Add an item by hand to a draft, in the product's own unit. */
+export async function addManualLine(workOrderId: number, productId: number, quantity: number | string): Promise<ActionResult> {
+  await requireMember();
+  const qty = z.coerce.number().finite().positive("Enter a quantity above 0.").safeParse(quantity);
+  if (!qty.success) return { ok: false, error: qty.error.issues[0].message };
+
+  const supabase = await createClient();
+  const [{ data: wo }, { data: product }, { data: last }] = await Promise.all([
+    supabase.from("work_orders").select("status").eq("id", id.parse(workOrderId)).maybeSingle(),
+    supabase.from("products").select("name, unit, is_active").eq("id", id.parse(productId)).maybeSingle(),
+    supabase.from("work_order_lines").select("line_no").eq("work_order_id", workOrderId).order("line_no", { ascending: false }).limit(1).maybeSingle(),
+  ]);
+  if (wo?.status !== "draft") return { ok: false, error: "This work order can no longer be changed." };
+  if (!product?.is_active) return { ok: false, error: "That product no longer exists or has been retired." };
+
+  const { error } = await supabase.from("work_order_lines").insert({
+    work_order_id: workOrderId,
+    line_no: (last?.line_no ?? 0) + 1,
+    section: "Added by hand",
+    raw_text: product.name,
+    raw_quantity: qty.data,
+    raw_unit: product.unit,
+    product_id: productId,
+    quantity: qty.data,
+    match_method: "manual",
+  });
+  if (error) return { ok: false, error: friendlyDbError(error) };
+  refresh(workOrderId);
+  return { ok: true, data: undefined };
 }

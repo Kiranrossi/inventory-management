@@ -17,7 +17,7 @@ import { ProductFormDialog } from "../../stock/product-form-dialog";
 import { confirmWorkOrder, deleteDraft, removeLine, reverseWorkOrder, setLineProduct, type Shortage } from "../actions";
 import { guessCategoryId, guessUnit } from "@/lib/work-orders/guess";
 import { BulkCreateDialog } from "./bulk-create-dialog";
-import { ChooseProductDialog, ConfirmActionDialog } from "./line-dialogs";
+import { AddItemDialog, ChooseProductDialog, ConfirmActionDialog } from "./line-dialogs";
 
 const METHOD_LABEL: Record<NonNullable<WorkOrderLine["matchMethod"]>, string> = {
   exact: "Exact name",
@@ -96,18 +96,22 @@ export function WorkOrderReview({
     <div className="flex flex-col gap-4 pb-24">
       {isDraft && (
         <Card className="gap-2 px-4 py-3">
-          <Check ok={workOrder.warnings.length === 0}>
-            {workOrder.warnings.length === 0
-              ? "Every section was read completely (row counts match the document)."
-              : "Some parts of the document need a look:"}
-          </Check>
+          {(workOrder.fileName || workOrder.warnings.length > 0) && (
+            <Check ok={workOrder.warnings.length === 0}>
+              {workOrder.warnings.length === 0
+                ? "Every section was read completely (row counts match the document)."
+                : "Please check:"}
+            </Check>
+          )}
           {workOrder.warnings.map((w) => (
             <p key={w} className="pl-7 text-sm text-muted-foreground">
               {w}
             </p>
           ))}
-          <Check ok={unmatched === 0}>
-            {unmatched === 0
+          <Check ok={workOrder.lines.length > 0 && unmatched === 0}>
+            {workOrder.lines.length === 0
+              ? "No items yet. Use “Add item” below to add what this work order uses."
+              : unmatched === 0
               ? `All ${workOrder.lines.length} items are linked to products.`
               : `${unmatched} of ${workOrder.lines.length} items need a product. Choose one, create it, or remove the line.`}
           </Check>
@@ -292,12 +296,28 @@ export function WorkOrderReview({
       ))}
 
       {isDraft && (
+        <div>
+          <AddItemDialog
+            workOrderId={workOrder.id}
+            products={products}
+            trigger={
+              <Button variant="outline">
+                <Plus aria-hidden /> Add item
+              </Button>
+            }
+          />
+        </div>
+      )}
+
+      {isDraft && (
         <div className="fixed inset-x-0 bottom-0 z-20 border-t bg-background/95 backdrop-blur md:left-(--sidebar-width)">
           <div className="mx-auto flex max-w-6xl flex-col gap-2 px-4 py-3 sm:flex-row sm:items-center sm:justify-between md:px-8">
             <p className="text-sm text-muted-foreground">
               {unmatched > 0
                 ? `Link or leave out ${unmatched} more ${unmatched === 1 ? "item" : "items"} to continue.`
-                : `${workOrder.lines.length} items ready to deduct.`}
+                : workOrder.lines.length === 0
+                  ? "Add at least one item to continue."
+                  : `${workOrder.lines.length} items ready to deduct.`}
             </p>
             <div className="flex gap-2">
               <ConfirmActionDialog
@@ -319,7 +339,7 @@ export function WorkOrderReview({
                 description={`${workOrder.lines.length} items will be taken out of stock for ${workOrder.woNumber ? `WO ${workOrder.woNumber}` : workOrder.name}.`}
                 confirmLabel="Deduct stock"
                 onConfirm={() => confirm(false)}
-                trigger={<Button disabled={unmatched > 0 || pending}>Confirm and deduct stock</Button>}
+                trigger={<Button disabled={unmatched > 0 || workOrder.lines.length === 0 || pending}>Confirm and deduct stock</Button>}
               />
             </div>
           </div>

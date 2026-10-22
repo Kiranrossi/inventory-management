@@ -16,7 +16,7 @@ export default async function NewWorkOrderPage() {
       </Link>
       <PageHeader
         title="Upload a work order"
-        description="Upload the “Raw Materials List” PDF exported from Infurnia. You'll check every item before any stock is deducted."
+        description="Upload the materials PDF: an Infurnia “Raw Materials List” is read exactly; other PDFs with a table of items and quantities are read as well. You check every item before any stock is deducted."
       />
       <UploadPanel />
     </>

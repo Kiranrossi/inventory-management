@@ -9,6 +9,7 @@ import { driveConfigured, pickPdfFromDrive, preloadDrivePicker } from "@/lib/goo
 import { createClient } from "@/lib/supabase/client";
 import { cn } from "@/lib/utils";
 import { findUploadedFile, processUpload } from "../actions";
+import { ManualWorkOrderDialog } from "./manual-dialog";
 
 const MAX_BYTES = 15 * 1024 * 1024;
 const STEPS = ["Checking the file", "Uploading", "Reading the materials", "Matching to your products"] as const;
@@ -158,6 +159,17 @@ export function UploadPanel() {
           disabled={busy}
         />
       </div>
+
+      <p className="text-center text-sm text-muted-foreground">
+        No PDF?{" "}
+        <ManualWorkOrderDialog
+          trigger={
+            <button type="button" className="font-medium text-primary hover:underline">
+              Enter a work order by hand
+            </button>
+          }
+        />
+      </p>
     </div>
   );
 }

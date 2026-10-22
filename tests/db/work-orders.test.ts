@@ -146,3 +146,30 @@ describe("work order files", () => {
     expect(removed.rowCount).toBe(1);
   });
 });
+
+describe("work orders typed in by hand", () => {
+  it("can start with no items and no file, and can't be confirmed empty", async () => {
+    const { rows } = await as(db, staff, () =>
+      db.query("select create_work_order_draft(null, $1::jsonb, '[]'::jsonb) as id", [JSON.stringify({ name: "Shop repair", wo_number: "H-1" })]),
+    );
+    const id = Number(rows[0].id);
+    const { rows: [wo] } = await db.query("select name, document_id, status from work_orders where id = $1", [id]);
+    expect(wo).toEqual({ name: "Shop repair", document_id: null, status: "draft" });
+    await expect(as(db, staff, () => db.query("select confirm_work_order($1)", [id]))).rejects.toThrow(/work_order_empty/);
+
+    await as(db, staff, () =>
+      db.query(
+        "insert into work_order_lines (work_order_id, line_no, section, raw_text, raw_quantity, raw_unit, product_id, quantity, match_method) values ($1, 1, 'Added by hand', '9mm ply', 2, 'sheet', $2, 2, 'manual')",
+        [id, ids["9mm CCP BWP Ply - Century Club Prime"]],
+      ),
+    );
+    await as(db, staff, () => db.query("select confirm_work_order($1)", [id]));
+    expect((await db.query("select status from work_orders where id = $1", [id])).rows[0].status).toBe("confirmed");
+  });
+
+  it("needs a name", async () => {
+    await expect(
+      as(db, staff, () => db.query("select create_work_order_draft(null, '{}'::jsonb, '[]'::jsonb)")),
+    ).rejects.toThrow(/work_order_name_required/);
+  });
+});

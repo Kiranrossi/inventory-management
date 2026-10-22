@@ -1,7 +1,9 @@
 import "server-only";
 import { createHash } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { isInfurniaDocument, type ParsedLine, type ParsedWorkOrder, parseInfurnia } from "@/lib/parsing/infurnia";
+import { parseGenericTable } from "@/lib/parsing/generic";
+import { isInfurniaDocument, parseInfurnia } from "@/lib/parsing/infurnia";
+import type { ParsedLine, ParsedWorkOrder } from "@/lib/parsing/text";
 import { readPdfText } from "@/lib/parsing/pdf";
 import type { StockUnit } from "@/lib/products/units";
 import { toStockQuantity } from "./units";
@@ -77,25 +79,31 @@ export async function matchParsedLines(supabase: SupabaseClient, lines: ParsedLi
   });
 }
 
-/** Reads an uploaded PDF and turns it into a parsed work order, or explains why not. */
-export async function parseWorkOrderPdf(data: Uint8Array): Promise<ParsedWorkOrder> {
+/**
+ * Reads an uploaded PDF: Infurnia exports first, then any other table with
+ * real text. When neither works (a scan, a photo, a letter) the result says
+ * why, and the work order is typed in by hand with the PDF kept for reference.
+ */
+export async function parseWorkOrderPdf(
+  data: Uint8Array,
+): Promise<{ parsed: ParsedWorkOrder } | { parsed: null; reason: string }> {
   let pages;
   try {
     pages = await readPdfText(data);
   } catch {
     throw new IntakeError("This file couldn't be opened as a PDF. Check it opens on your computer and try again.");
   }
-  if (pages.flat().length === 0) {
-    throw new IntakeError("This PDF has no readable text (it may be a scan or photo). Use the PDF exported from Infurnia.");
+  if (pages.flat().every((i) => i.str.trim() === "")) {
+    return { parsed: null, reason: "This PDF has no readable text (it may be a scan or a photo). Add the items by hand." };
   }
-  if (!isInfurniaDocument(pages)) {
-    throw new IntakeError(
-      "This doesn't look like an Infurnia “Raw Materials List”. Other layouts aren't supported yet. Export the Raw Materials List from Infurnia and upload that.",
-    );
+  if (isInfurniaDocument(pages)) {
+    const parsed = parseInfurnia(pages);
+    if (parsed.lines.length > 0) return { parsed };
   }
-  const parsed = parseInfurnia(pages);
-  if (parsed.lines.length === 0) {
-    throw new IntakeError("No materials were found in this work order.");
-  }
-  return parsed;
+  const generic = parseGenericTable(pages);
+  if (generic) return { parsed: generic };
+  return {
+    parsed: null,
+    reason: "No table of items with quantities was found in this PDF. Add the items by hand; the PDF is kept for reference.",
+  };
 }

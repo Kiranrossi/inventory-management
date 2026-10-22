@@ -24,6 +24,7 @@ const MESSAGES: Record<string, string> = {
   import_invalid_rows: "Some rows are incomplete or have a wrong unit or quantity:",
   import_duplicate_names: "These products appear more than once in the file:",
   import_products_exist: "These products are already in your list:",
+  work_order_name_required: "Give the work order a name.",
 };
 
 // Postgres unique-constraint names → what the person did wrong.

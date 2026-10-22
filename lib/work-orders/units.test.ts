@@ -18,3 +18,12 @@ describe("toStockQuantity", () => {
     expect(toStockQuantity(9, "count", "mm")).toBeNull();
   });
 });
+
+describe("toStockQuantity for other units", () => {
+  it("handles weights, volumes and quantities typed in the product's own unit", () => {
+    expect(toStockQuantity(5, "kg", "kg")).toBe(5);
+    expect(toStockQuantity(2, "litre", "litre")).toBe(2);
+    expect(toStockQuantity(3, "sheet", "piece")).toBe(3);
+    expect(toStockQuantity(3, "kg", "piece")).toBeNull();
+  });
+});

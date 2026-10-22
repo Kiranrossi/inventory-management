@@ -14,44 +14,18 @@
  * considered for output") are not materials and are skipped.
  */
 
-export type TextItem = {
-  str: string;
-  x: number;
-  y: number;
-  width: number;
-  fontSize: number;
-};
+import {
+  center,
+  clean,
+  isoIndia,
+  joinText,
+  type ParsedLine,
+  type ParsedWorkOrder,
+  parseQuantity,
+  type TextItem,
+} from "./text";
 
-/** "count" = sheets / pieces / sets as printed; the product decides which. */
-export type DocUnit = "count" | "mm" | "m" | "ft";
-
-export type ParsedLine = {
-  section: string;
-  lineNo: number;
-  name: string;
-  modelNo: string | null;
-  erpCode: string | null;
-  brand: string | null;
-  dimension: string | null;
-  /** null when the quantity cell couldn't be read; the reviewer fixes it. */
-  quantity: number | null;
-  unit: DocUnit;
-  rawQuantity: string;
-};
-
-export type ParsedSection = { title: string; expectedRows: number | null; lines: ParsedLine[] };
-
-export type ParsedWorkOrder = {
-  parser: "infurnia-v1";
-  woNumber: string | null;
-  woName: string | null;
-  clientName: string | null;
-  /** When Infurnia produced the file (taken as India time). */
-  producedAt: string | null;
-  sections: ParsedSection[];
-  lines: ParsedLine[];
-  warnings: string[];
-};
+export type { DocUnit, ParsedLine, ParsedSection, ParsedWorkOrder, TextItem } from "./text";
 
 type ColumnKind = "no" | "name" | "dimension" | "erp" | "model" | "brand" | "quantity" | "length" | "other";
 type Column = { kind: ColumnKind; label: string; center: number };
@@ -60,9 +34,6 @@ type Section = { title: string; expectedRows: number | null; columns: Column[] |
 const FOOTER = /WO Number:\s*(.*?)\s*\|\s*WO Name:\s*(.*?)\s*\|\s*Client Name:\s*(.*?)\s*\|\s*Timestamp:\s*(\d{1,2})\/(\d{1,2})\/(\d{4}):?\s*(\d{1,2}):(\d{2}):(\d{2})/;
 const HEADING = /^(.*\S)\s*\((\d+)\)$/;
 const NOISE = [/^Page \d+ of \d+$/, /^Output by$/, /^Raw Materials List$/, /^Work Order:/, /^Client:/, /WO Number:/];
-
-const center = (item: TextItem) => item.x + item.width / 2;
-const clean = (text: string) => text.replace(/\s+/g, " ").trim();
 
 function columnKind(label: string): ColumnKind {
   const l = label.toLowerCase().replace(/\s+/g, " ");
@@ -91,38 +62,15 @@ function readColumns(headerItems: TextItem[]): Column[] {
   });
 }
 
-const UNIT_WORDS: [RegExp, DocUnit][] = [
-  [/^(pcs?|pieces?|nos?|numbers?|sets?|units?|sheets?)$/, "count"],
-  [/^(mm|millimet(re|er)s?)$/, "mm"],
-  [/^(m|mtrs?|met(re|er)s?)$/, "m"],
-  [/^(ft|feet|foot)$/, "ft"],
-];
-
-/**
- * "20" → 20 count; "19945.6000 millimetre" → mm; "2.297 foot" → ft;
- * "22 set" → count. An unknown unit word gives no quantity at all, so a
- * person enters it rather than the app guessing.
- */
-function parseQuantity(text: string, column: "quantity" | "length"): { value: number | null; unit: DocUnit } {
-  const fallback: DocUnit = column === "length" ? "mm" : "count";
-  const match = text.replace(/,/g, "").match(/^(\d+(?:\.\d+)?)\s*([a-z.]*)$/i);
-  if (!match) return { value: null, unit: fallback };
-  const word = match[2].toLowerCase().replace(/\.$/, "");
-  if (!word) return { value: Number(match[1]), unit: fallback };
-  const unit = UNIT_WORDS.find(([pattern]) => pattern.test(word))?.[1];
-  return unit ? { value: Number(match[1]), unit } : { value: null, unit: fallback };
-}
-
 function parseFooter(text: string) {
   const m = text.match(FOOTER);
   if (!m) return null;
   const [, woNumber, woName, clientName, day, month, year, hour, minute, second] = m;
-  const pad = (v: string) => v.padStart(2, "0");
   return {
     woNumber: clean(woNumber) || null,
     woName: clean(woName) || null,
     clientName: clean(clientName) || null,
-    producedAt: `${year}-${pad(month)}-${pad(day)}T${pad(hour)}:${minute}:${second}+05:30`,
+    producedAt: isoIndia(year, month, day, hour, minute, second),
   };
 }
 
@@ -239,13 +187,13 @@ function readRows(section: Section, columns: Column[], body: TextItem[]) {
   }
 
   const text = (row: Map<ColumnKind, TextItem[]>, kind: ColumnKind) =>
-    clean((row.get(kind) ?? []).sort((a, b) => b.y - a.y || a.x - b.x).map((i) => i.str).join(" ")) || null;
+    joinText(row.get(kind) ?? []) || null;
 
   anchors.forEach((anchor, index) => {
     const row = cells[index];
     const qtyColumn = columns.some((c) => c.kind === "quantity") ? "quantity" : "length";
     const rawQuantity = text(row, qtyColumn) ?? "";
-    const { value, unit } = parseQuantity(rawQuantity, qtyColumn);
+    const { value, unit } = parseQuantity(rawQuantity, qtyColumn === "length" ? "mm" : "count");
     const name = text(row, "name") ?? text(row, "model");
     if (!name) return;
     section.lines.push({
