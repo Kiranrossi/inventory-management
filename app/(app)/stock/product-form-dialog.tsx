@@ -18,7 +18,7 @@ import { Input } from "@/components/ui/input";
 import { NativeSelect } from "@/components/ui/native-select";
 import type { Category, ProductOverview } from "@/lib/products/queries";
 import type { ProductInput } from "@/lib/products/schema";
-import { UNIT_OPTIONS } from "@/lib/products/units";
+import { type StockUnit, UNIT_OPTIONS } from "@/lib/products/units";
 import { createProduct, updateProduct } from "./actions";
 
 type EditableProduct = ProductOverview & { notes: string | null };
@@ -26,12 +26,18 @@ type EditableProduct = ProductOverview & { notes: string | null };
 export function ProductFormDialog({
   categories,
   product,
+  initial,
+  onCreated,
   unitLocked = false,
   trigger,
 }: {
   categories: Category[];
   /** Omit to add a new product. */
   product?: EditableProduct;
+  /** Pre-filled values for a new product (e.g. from a work order line). */
+  initial?: { name?: string; unit?: StockUnit; categoryId?: number };
+  /** Called with the new product's id instead of opening its page. */
+  onCreated?: (productId: number) => void;
   /** A product with stock history keeps its unit, so old figures stay meaningful. */
   unitLocked?: boolean;
   trigger: React.ReactElement;
@@ -68,9 +74,14 @@ export function ProductFormDialog({
       } else {
         const result = await createProduct(input);
         if (!result.ok) return setError(result.error);
-        toast.success("Product added. Set its opening stock next.");
         setOpen(false);
-        router.push(`/stock/${result.data.id}`);
+        if (onCreated) {
+          toast.success("Product added.");
+          onCreated(result.data.id);
+        } else {
+          toast.success("Product added. Set its opening stock next.");
+          router.push(`/stock/${result.data.id}`);
+        }
       }
     });
   }
@@ -98,12 +109,12 @@ export function ProductFormDialog({
           {error && <p className="rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive">{error}</p>}
 
           <Field label="Product name" htmlFor="name">
-            <Input id="name" name="name" defaultValue={product?.name} placeholder="e.g. 18mm BWP Ply - Century Club Prime" required />
+            <Input id="name" name="name" defaultValue={product?.name ?? initial?.name} placeholder="e.g. 18mm BWP Ply - Century Club Prime" required />
           </Field>
 
           <div className="grid gap-4 sm:grid-cols-2">
             <Field label="Category" htmlFor="categoryId">
-              <NativeSelect id="categoryId" name="categoryId" defaultValue={product?.categoryId ?? ""} required>
+              <NativeSelect id="categoryId" name="categoryId" defaultValue={product?.categoryId ?? initial?.categoryId ?? ""} required>
                 <option value="" disabled>
                   Choose…
                 </option>
@@ -119,7 +130,7 @@ export function ProductFormDialog({
               htmlFor="unit"
               hint={unitLocked ? "Can't change once the product has stock history." : undefined}
             >
-              <NativeSelect id="unit" name="unit" defaultValue={product?.unit ?? ""} disabled={unitLocked} required>
+              <NativeSelect id="unit" name="unit" defaultValue={product?.unit ?? initial?.unit ?? ""} disabled={unitLocked} required>
                 <option value="" disabled>
                   Choose…
                 </option>

@@ -14,6 +14,8 @@ import { cn } from "@/lib/utils";
 
 type Filter = "all" | "attention" | "low" | "out" | "retired";
 
+const byName = new Intl.Collator("en", { numeric: true, sensitivity: "base" });
+
 const FILTERS: { value: Filter; label: string; match: (p: ProductOverview) => boolean }[] = [
   { value: "all", label: "All", match: (p) => p.isActive },
   { value: "attention", label: "Needs attention", match: (p) => p.isActive && p.status !== "ok" },
@@ -43,7 +45,8 @@ export function StockList({ products }: { products: ProductOverview[] }) {
     for (const product of visible) {
       byCategory.set(product.categoryName, [...(byCategory.get(product.categoryName) ?? []), product]);
     }
-    return [...byCategory.entries()];
+    // Categories keep their set order; names sort the way people read them (8mm, 9mm, 16mm, 19mm).
+    return [...byCategory.entries()].map(([category, items]) => [category, items.sort((a, b) => byName.compare(a.name, b.name))] as const);
   }, [products, filter, query]);
 
   return (

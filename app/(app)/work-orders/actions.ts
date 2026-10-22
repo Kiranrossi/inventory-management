@@ -1,0 +1,219 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { z } from "zod";
+import { requireMember, requireOwner } from "@/lib/auth/member";
+import { dbErrorCode, friendlyDbError } from "@/lib/db/errors";
+import type { StockUnit } from "@/lib/products/units";
+import { createClient } from "@/lib/supabase/server";
+import { IntakeError, matchParsedLines, parseWorkOrderPdf, sha256Hex, WORK_ORDER_BUCKET } from "@/lib/work-orders/intake";
+import { toStockQuantity } from "@/lib/work-orders/units";
+
+type Fail = { ok: false; error: string };
+export type ActionResult<T = undefined> = { ok: true; data: T } | Fail;
+
+export type Shortage = { product_id: number; name: string; unit: StockUnit; needed: number; on_hand: number; short_by: number };
+export type ConfirmResult = { ok: true } | (Fail & { shortages?: Shortage[]; canOverride?: boolean });
+
+const STORAGE_PATH = /^\d{4}\/\d{2}\/[0-9a-f-]{36}\.pdf$/;
+const id = z.coerce.number().int().positive();
+
+function refresh(workOrderId?: number) {
+  revalidatePath("/work-orders");
+  revalidatePath("/stock", "layout");
+  revalidatePath("/");
+  if (workOrderId) revalidatePath(`/work-orders/${workOrderId}`);
+}
+
+/** Before uploading: has this exact file been uploaded already? */
+export async function findUploadedFile(sha256: string): Promise<{ workOrderId: number; name: string } | null> {
+  await requireMember();
+  const supabase = await createClient();
+  const { data } = await supabase
+    .from("documents")
+    .select("work_orders(id, name, wo_number)")
+    .eq("sha256", sha256)
+    .limit(1)
+    .maybeSingle();
+  const wo = (data?.work_orders as unknown as { id: number; name: string; wo_number: string | null }[] | undefined)?.[0];
+  return wo ? { workOrderId: wo.id, name: wo.wo_number ? `WO ${wo.wo_number} · ${wo.name}` : wo.name } : null;
+}
+
+/**
+ * After the browser has put the PDF in storage: read it, match the materials
+ * and create a draft work order for review. Nothing is deducted here.
+ */
+export async function processUpload(input: {
+  storagePath: string;
+  fileName: string;
+  sha256: string;
+}): Promise<ActionResult<{ id: number }> | (Fail & { existingId: number })> {
+  await requireMember();
+  if (!STORAGE_PATH.test(input.storagePath)) return { ok: false, error: "Upload failed. Please try again." };
+
+  const supabase = await createClient();
+  const discard = () => supabase.storage.from(WORK_ORDER_BUCKET).remove([input.storagePath]);
+
+  const { data: blob, error: downloadError } = await supabase.storage.from(WORK_ORDER_BUCKET).download(input.storagePath);
+  if (downloadError || !blob) return { ok: false, error: "The upload didn't arrive. Please try again." };
+  const bytes = new Uint8Array(await blob.arrayBuffer());
+  const sha256 = sha256Hex(bytes);
+  if (sha256 !== input.sha256) {
+    await discard();
+    return { ok: false, error: "The file changed during upload. Please try again." };
+  }
+
+  try {
+    const parsed = await parseWorkOrderPdf(bytes);
+    const lines = await matchParsedLines(supabase, parsed.lines);
+    const { data, error } = await supabase.rpc("create_work_order_draft", {
+      p_document: {
+        file_name: input.fileName.slice(0, 200),
+        storage_path: input.storagePath,
+        sha256,
+        parser: parsed.parser,
+        parse_result: { sections: parsed.sections.map((s) => ({ title: s.title, expectedRows: s.expectedRows, rows: s.lines.length })), warnings: parsed.warnings },
+      },
+      p_work_order: {
+        wo_number: parsed.woNumber,
+        name: parsed.woName ?? input.fileName.replace(/\.pdf$/i, ""),
+        client_name: parsed.clientName,
+        source_timestamp: parsed.producedAt,
+      },
+      p_lines: lines,
+    });
+    if (error) {
+      await discard();
+      if (dbErrorCode(error) === "document_already_uploaded") {
+        return { ok: false, error: "This file has already been uploaded.", existingId: Number(error.details) };
+      }
+      return { ok: false, error: friendlyDbError(error) };
+    }
+    refresh();
+    return { ok: true, data: { id: Number(data) } };
+  } catch (err) {
+    await discard();
+    if (err instanceof IntakeError) return { ok: false, error: err.message };
+    console.error("Work order upload failed", err);
+    return { ok: false, error: "Something went wrong while reading the file. Please try again." };
+  }
+}
+
+async function lineContext(lineId: number) {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("work_order_lines")
+    .select("id, work_order_id, raw_quantity, raw_unit, quantity, products(unit), work_orders(status)")
+    .eq("id", lineId)
+    .maybeSingle();
+  if (error || !data) return null;
+  return { supabase, line: data as unknown as {
+    id: number; work_order_id: number; raw_quantity: number | null; raw_unit: string | null; quantity: number | null;
+    products: { unit: StockUnit } | null; work_orders: { status: string };
+  } };
+}
+
+/**
+ * Link a line to a product (chosen by a person), converting the document's
+ * quantity. If the document's quantity couldn't be read, the reviewer types
+ * it (`manualQuantity`, in the product's unit).
+ */
+export async function setLineProduct(lineId: number, productId: number, manualQuantity?: number | string): Promise<ActionResult> {
+  await requireMember();
+  const ctx = await lineContext(id.parse(lineId));
+  if (!ctx || ctx.line.work_orders.status !== "draft") return { ok: false, error: "This work order can no longer be changed." };
+
+  const { data: product } = await ctx.supabase.from("products").select("unit, is_active").eq("id", id.parse(productId)).maybeSingle();
+  if (!product?.is_active) return { ok: false, error: "That product no longer exists or has been retired." };
+
+  let quantity: number | null;
+  if (ctx.line.raw_quantity === null) {
+    const typed = z.coerce.number().finite().positive().safeParse(manualQuantity);
+    if (!typed.success) return { ok: false, error: "The document's quantity couldn't be read. Enter the quantity to deduct." };
+    quantity = typed.data;
+  } else {
+    quantity = toStockQuantity(Number(ctx.line.raw_quantity), ctx.line.raw_unit, product.unit);
+    if (quantity === null) {
+      const measured = ctx.line.raw_unit === "count" ? "a count" : ctx.line.raw_unit;
+      return {
+        ok: false,
+        error: `This line is measured in ${measured}, but that product is counted in ${product.unit === "mm" ? "mm" : `${product.unit}s`}. Choose a matching product.`,
+      };
+    }
+  }
+
+  const { error } = await ctx.supabase
+    .from("work_order_lines")
+    .update({ product_id: productId, quantity, match_method: "manual" })
+    .eq("id", lineId);
+  if (error) return { ok: false, error: friendlyDbError(error) };
+  refresh(ctx.line.work_order_id);
+  return { ok: true, data: undefined };
+}
+
+export async function setLineQuantity(lineId: number, quantity: number | string): Promise<ActionResult> {
+  await requireMember();
+  const parsed = z.coerce.number().finite().positive("Enter a quantity above 0.").safeParse(quantity);
+  if (!parsed.success) return { ok: false, error: parsed.error.issues[0].message };
+  const ctx = await lineContext(id.parse(lineId));
+  if (!ctx || ctx.line.work_orders.status !== "draft") return { ok: false, error: "This work order can no longer be changed." };
+  if (!ctx.line.products) return { ok: false, error: "Choose the product first." };
+
+  const { error } = await ctx.supabase.from("work_order_lines").update({ quantity: parsed.data }).eq("id", lineId);
+  if (error) return { ok: false, error: friendlyDbError(error) };
+  refresh(ctx.line.work_order_id);
+  return { ok: true, data: undefined };
+}
+
+/** Leave a line out of the deduction (e.g. a material you don't track). */
+export async function removeLine(lineId: number): Promise<ActionResult> {
+  await requireMember();
+  const ctx = await lineContext(id.parse(lineId));
+  if (!ctx || ctx.line.work_orders.status !== "draft") return { ok: false, error: "This work order can no longer be changed." };
+  const { error, count } = await ctx.supabase.from("work_order_lines").delete({ count: "exact" }).eq("id", lineId);
+  if (error || count === 0) return { ok: false, error: "Couldn't remove that line." };
+  refresh(ctx.line.work_order_id);
+  return { ok: true, data: undefined };
+}
+
+export async function confirmWorkOrder(workOrderId: number, allowShortage = false): Promise<ConfirmResult> {
+  const member = await requireMember();
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("confirm_work_order", {
+    p_work_order_id: id.parse(workOrderId),
+    p_allow_shortage: allowShortage,
+  });
+  if (error) {
+    const code = dbErrorCode(error);
+    if (code === "insufficient_stock" || code === "shortage_needs_owner") {
+      return {
+        ok: false,
+        error: friendlyDbError(error),
+        shortages: JSON.parse(error.details ?? "[]") as Shortage[],
+        canOverride: member.role === "owner",
+      };
+    }
+    return { ok: false, error: friendlyDbError(error) };
+  }
+  refresh(workOrderId);
+  return { ok: true };
+}
+
+export async function deleteDraft(workOrderId: number): Promise<ActionResult> {
+  await requireMember();
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("delete_work_order_draft", { p_work_order_id: id.parse(workOrderId) });
+  if (error) return { ok: false, error: friendlyDbError(error) };
+  if (data) await supabase.storage.from(WORK_ORDER_BUCKET).remove([data as string]);
+  refresh();
+  return { ok: true, data: undefined };
+}
+
+export async function reverseWorkOrder(workOrderId: number, reason: string): Promise<ActionResult> {
+  await requireOwner();
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("reverse_work_order", { p_work_order_id: id.parse(workOrderId), p_reason: reason });
+  if (error) return { ok: false, error: friendlyDbError(error) };
+  refresh(workOrderId);
+  return { ok: true, data: undefined };
+}

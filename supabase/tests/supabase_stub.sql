@@ -33,7 +33,27 @@ as $$
   select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid
 $$;
 
-grant usage on schema public, auth, extensions to anon, authenticated, service_role;
+-- Supabase Storage keeps file records in these tables (simplified).
+create schema if not exists storage;
+
+create table storage.buckets (
+  id                 text primary key,
+  name               text not null,
+  public             boolean default false,
+  file_size_limit    bigint,
+  allowed_mime_types text[]
+);
+
+create table storage.objects (
+  id        uuid primary key default gen_random_uuid(),
+  bucket_id text references storage.buckets (id),
+  name      text,
+  owner     uuid
+);
+alter table storage.objects enable row level security;
+
+grant usage on schema public, auth, extensions, storage to anon, authenticated, service_role;
+grant all on storage.objects to authenticated;
 grant execute on function auth.uid() to anon, authenticated, service_role;
 
 -- Supabase grants everything on new public objects to these roles and relies
