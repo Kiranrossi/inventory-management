@@ -1,0 +1,682 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Modulr Stock – User Guide</title>
+<style>
+  @page { size: A4; margin: 16mm 15mm 16mm 15mm; }
+  :root {
+    --brand: #0e6b70;
+    --brand-soft: #e6f2f2;
+    --ink: #1c2230;
+    --muted: #5b6474;
+    --line: #dfe3e8;
+    --warn: #b45309;
+    --warn-soft: #fff6e5;
+    --bad: #b91c1c;
+    --bad-soft: #fdeeee;
+    --good: #15803d;
+    --good-soft: #eaf7ee;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body { font-family: -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; color: var(--ink); font-size: 10.5pt; line-height: 1.5; margin: 0; }
+  h1 { font-size: 20pt; margin: 0 0 4mm; color: var(--brand); break-before: page; letter-spacing: -0.01em; }
+  h1 .num { display: inline-block; min-width: 10mm; color: var(--muted); font-weight: 600; }
+  h2 { font-size: 13pt; margin: 6mm 0 2mm; break-after: avoid; }
+  h3 { font-size: 11pt; margin: 4mm 0 1.5mm; break-after: avoid; }
+  p { margin: 0 0 2.5mm; }
+  ul, ol { margin: 0 0 3mm; padding-left: 6mm; }
+  li { margin-bottom: 1mm; }
+  strong { font-weight: 650; }
+  .lead { font-size: 11.5pt; color: var(--muted); margin-bottom: 5mm; }
+  .ui { font-weight: 650; color: var(--brand); white-space: nowrap; }
+  .key { display: inline-block; border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 4px; padding: 0 1.5mm; font-size: 9pt; background: #f7f8fa; }
+
+  figure { margin: 3mm 0 5mm; break-inside: avoid; }
+  figure img { max-width: 100%; max-height: 100mm; border: 1px solid var(--line); border-radius: 3mm; display: block; margin: 0 auto; }
+  figure.half img { max-width: 58%; }
+  figure.dialog img { max-width: 50%; max-height: 85mm; box-shadow: 0 1mm 4mm rgba(0,0,0,.12); }
+  .side { display: grid; grid-template-columns: 1fr 72mm; gap: 6mm; align-items: start; break-inside: avoid; }
+  .side figure { margin: 0; }
+  .side figure img { max-width: 100%; max-height: 95mm; box-shadow: 0 1mm 4mm rgba(0,0,0,.12); }
+  figure.phone { display: flex; gap: 6mm; justify-content: center; }
+  figure.phone img { width: 52mm; }
+  figcaption { font-size: 9pt; color: var(--muted); margin-top: 1.5mm; text-align: center; }
+
+  .steps { counter-reset: step; list-style: none; padding-left: 0; }
+  .steps > li { counter-increment: step; position: relative; padding-left: 9mm; margin-bottom: 2mm; }
+  .steps > li::before { content: counter(step); position: absolute; left: 0; top: 0.2mm; width: 6mm; height: 6mm; border-radius: 50%; background: var(--brand); color: #fff; font-size: 8.5pt; font-weight: 700; display: flex; align-items: center; justify-content: center; }
+
+  .box { border-radius: 2.5mm; padding: 3mm 4mm; margin: 3mm 0 4mm; break-inside: avoid; border: 1px solid; }
+  .box p:last-child, .box ul:last-child { margin-bottom: 0; }
+  .box .title { font-weight: 700; display: block; margin-bottom: 1mm; }
+  .tip { background: var(--brand-soft); border-color: #c4e0e1; }
+  .warn { background: var(--warn-soft); border-color: #f5d9a8; }
+  .stop { background: var(--bad-soft); border-color: #f3c4c4; }
+  .owner { display: inline-block; font-size: 8pt; font-weight: 700; color: #fff; background: var(--brand); border-radius: 10mm; padding: 0.3mm 2.2mm; vertical-align: 1px; margin-left: 1.5mm; letter-spacing: .02em; }
+
+  table { width: 100%; border-collapse: collapse; margin: 2mm 0 4mm; font-size: 9.5pt; break-inside: avoid; }
+  th, td { text-align: left; padding: 1.8mm 2.5mm; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { background: #f4f6f8; font-weight: 650; }
+  td.c, th.c { text-align: center; }
+  .yes { color: var(--good); font-weight: 700; }
+  .no { color: #9aa1ab; }
+
+  .pill { display: inline-block; border-radius: 10mm; padding: 0.2mm 2.4mm; font-size: 8.5pt; font-weight: 600; }
+  .p-ok { background: var(--good-soft); color: var(--good); }
+  .p-low { background: var(--warn-soft); color: var(--warn); }
+  .p-bad { background: var(--bad-soft); color: var(--bad); }
+  .p-grey { background: #eef0f3; color: #4b5563; }
+
+  /* Cover */
+  .cover { height: 263mm; display: flex; flex-direction: column; justify-content: space-between; }
+  .cover .mark { width: 16mm; height: 16mm; border-radius: 4mm; background: var(--brand); display: flex; align-items: center; justify-content: center; color: #fff; font-weight: 800; font-size: 14pt; }
+  .cover h1 { break-before: auto; font-size: 34pt; color: var(--ink); margin: 8mm 0 3mm; }
+  .cover .sub { font-size: 14pt; color: var(--muted); }
+  .cover .link { margin-top: 10mm; font-size: 13pt; }
+  .cover .link b { color: var(--brand); }
+  .cover .foot { font-size: 9.5pt; color: var(--muted); border-top: 1px solid var(--line); padding-top: 4mm; }
+
+  .toc { columns: 2; column-gap: 10mm; font-size: 10.5pt; }
+  .toc div { break-inside: avoid; padding: 1.2mm 0; border-bottom: 1px dotted var(--line); }
+  .toc span { color: var(--muted); display: inline-block; width: 8mm; }
+
+  .flow { display: flex; align-items: stretch; gap: 2mm; margin: 2mm 0 5mm; break-inside: avoid; }
+  .flow div { flex: 1; border: 1px solid var(--line); border-radius: 2.5mm; padding: 2.5mm 3mm; font-size: 9.5pt; background: #fafbfc; }
+  .flow div b { display: block; color: var(--brand); margin-bottom: 0.5mm; }
+  .flow .arrow { flex: 0 0 5mm; border: 0; background: none; padding: 0; display: flex; align-items: center; justify-content: center; color: var(--muted); font-size: 14pt; }
+
+  .qr { font-size: 9.5pt; }
+  .qr table td:first-child { width: 42%; font-weight: 600; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 5mm; }
+</style>
+</head>
+<body>
+
+<!-- ============================== COVER ============================== -->
+<section class="cover">
+  <div>
+    <div class="mark">MS</div>
+    <h1>Modulr Stock</h1>
+    <div class="sub">User guide for Modulr Homes</div>
+    <p class="link">Open the app at <b>modulr-stock.vercel.app</b></p>
+    <p style="max-width:140mm; margin-top:8mm; font-size:11.5pt;">
+      This guide explains everything you can do in Modulr Stock, step by step: checking stock,
+      processing work orders from Infurnia, receiving deliveries, knowing what to reorder,
+      and reading the reports. No technical knowledge needed.
+    </p>
+  </div>
+  <div class="foot">
+    Sections marked <span class="owner">OWNER</span> are only available to owners. Everything else can be done by all approved team members.<br>
+    Screens in this guide show the app as of October 2026.
+  </div>
+</section>
+
+<!-- ============================== CONTENTS ============================== -->
+<h1>Contents</h1>
+<div class="toc">
+  <div><span>1</span>What the app does</div>
+  <div><span>2</span>Getting started</div>
+  <div><span>3</span>Finding your way around</div>
+  <div><span>4</span>Dashboard</div>
+  <div><span>5</span>Stock</div>
+  <div><span>6</span>Adding and editing products</div>
+  <div><span>7</span>Correcting a stock figure</div>
+  <div><span>8</span>Importing a product list</div>
+  <div><span>9</span>Work orders: uploading</div>
+  <div><span>10</span>Work orders: checking the items</div>
+  <div><span>11</span>Work orders: confirming and fixing mistakes</div>
+  <div><span>12</span>Receiving stock</div>
+  <div><span>13</span>To order</div>
+  <div><span>14</span>Reports</div>
+  <div><span>15</span>Low-stock emails</div>
+  <div><span>16</span>Team</div>
+  <div><span>17</span>Good daily habits</div>
+  <div><span>18</span>Questions and problems</div>
+  <div><span>19</span>Quick reference</div>
+</div>
+
+<!-- ============================== 1 ============================== -->
+<h1><span class="num">1</span>What the app does</h1>
+<p class="lead">Modulr Stock keeps an exact count of every material in the workshop, and changes it only when something real happens.</p>
+
+<p>Stock changes in three ways, and the app has a screen for each:</p>
+<div class="flow">
+  <div><b>Material is used</b>Upload the work order PDF (from Infurnia or elsewhere). Check the items. Confirm. The stock goes down.</div>
+  <div class="arrow">·</div>
+  <div><b>Material arrives</b>Record the delivery from the supplier. The stock goes up.</div>
+  <div class="arrow">·</div>
+  <div><b>The count was wrong</b>An owner corrects the figure after counting the shelf, with a reason.</div>
+</div>
+
+<p>Every change is written into the product's <strong>stock history</strong>: what happened, how much, who did it and when. Nothing is ever silently overwritten, so you can always see why a number is what it is.</p>
+
+<p>On top of that, the app tells you what to buy:</p>
+<ul>
+  <li>Each product has an <strong>alert level</strong>. When stock falls to it, the product shows as <span class="pill p-low">Low</span> and appears on the <span class="ui">To order</span> list.</li>
+  <li>Owners get an <strong>email</strong> on the morning something runs low.</li>
+  <li><span class="ui">Reports</span> show how much you use and how many days your stock will last.</li>
+</ul>
+
+<div class="box tip"><span class="title">Your data is safe</span>
+Only approved team members can see anything. A full copy of the data is saved automatically every night, and the last 30 days of copies are kept.</div>
+
+<!-- ============================== 2 ============================== -->
+<h1><span class="num">2</span>Getting started</h1>
+
+<h2>Open the app</h2>
+<p>Go to <strong>modulr-stock.vercel.app</strong> in Chrome or Safari, on a computer or a phone.</p>
+
+<div class="box tip"><span class="title">Put it on your phone's home screen</span>
+<ul>
+  <li><strong>Android (Chrome):</strong> open the app, tap <span class="key">⋮</span> at the top right, then <span class="ui">Add to Home screen</span>.</li>
+  <li><strong>iPhone (Safari):</strong> open the app, tap the <span class="key">Share</span> button, then <span class="ui">Add to Home Screen</span>.</li>
+</ul>
+It then opens like a normal app.</div>
+
+<h2>Create your account (first time only)</h2>
+<ol class="steps">
+  <li>On the sign-in page, tap <span class="ui">Create an account</span>.</li>
+  <li>Enter your name, your email and a password of at least 8 characters, then tap <span class="ui">Create account</span>.</li>
+  <li>You'll see <strong>Waiting for approval</strong>. An owner has to approve you before you can see anything. Ask them to.</li>
+  <li>Once they've approved you, refresh the page or sign in again.</li>
+</ol>
+
+<figure class="half"><img src="img/signup.png" alt="Create your account page"><figcaption>Creating an account</figcaption></figure>
+
+<h2>Sign in</h2>
+<p>Enter your email and password and tap <span class="ui">Sign in</span>. You stay signed in on that device until you sign out.</p>
+
+<div class="box warn"><span class="title">Forgot your password?</span>
+The app has no "reset password" button yet. Ask the person who set up the app (Kiran) to reset it for you.</div>
+
+<h2>Owners and staff</h2>
+<p>There are two kinds of team member. The first person who signed up became an <strong>owner</strong>; everyone else starts as <strong>staff</strong>. An owner can make someone else an owner (see section 16).</p>
+<table>
+  <tr><th>What you can do</th><th class="c">Staff</th><th class="c">Owner</th></tr>
+  <tr><td>See stock, product history, work orders, deliveries, reports</td><td class="c yes">✓</td><td class="c yes">✓</td></tr>
+  <tr><td>Upload and check work orders, then confirm them</td><td class="c yes">✓</td><td class="c yes">✓</td></tr>
+  <tr><td>Record deliveries (receive stock)</td><td class="c yes">✓</td><td class="c yes">✓</td></tr>
+  <tr><td>Add a new product</td><td class="c yes">✓</td><td class="c yes">✓</td></tr>
+  <tr><td>Use the To order list (WhatsApp, print)</td><td class="c yes">✓</td><td class="c yes">✓</td></tr>
+  <tr><td>Confirm a work order when there isn't enough stock</td><td class="c no">–</td><td class="c yes">✓</td></tr>
+  <tr><td>Edit or retire a product</td><td class="c no">–</td><td class="c yes">✓</td></tr>
+  <tr><td>Change a stock figure, set opening stock</td><td class="c no">–</td><td class="c yes">✓</td></tr>
+  <tr><td>Import a product list</td><td class="c no">–</td><td class="c yes">✓</td></tr>
+  <tr><td>Reverse (undo) a confirmed work order</td><td class="c no">–</td><td class="c yes">✓</td></tr>
+  <tr><td>Approve people, change roles, remove access</td><td class="c no">–</td><td class="c yes">✓</td></tr>
+  <tr><td>Receive low-stock emails</td><td class="c no">–</td><td class="c yes">✓</td></tr>
+</table>
+
+<!-- ============================== 3 ============================== -->
+<h1><span class="num">3</span>Finding your way around</h1>
+<p class="lead">The menu on the left takes you everywhere. On a phone, tap the <span class="key">☰</span> button at the top left to open it.</p>
+
+<table>
+  <tr><th style="width:32%">Menu item</th><th>What it's for</th></tr>
+  <tr><td><strong>Dashboard</strong></td><td>The overview: what's low, what's running out soon, what happened recently.</td></tr>
+  <tr><td><strong>Stock</strong></td><td>Every product and how much you have. Open a product to see its full history.</td></tr>
+  <tr><td><strong>Work orders</strong></td><td>Upload a work order's materials list, check it, and confirm to take the stock out. A small number shows how many are waiting for review.</td></tr>
+  <tr><td><strong>Receive stock</strong></td><td>Record goods that arrived from a supplier.</td></tr>
+  <tr><td><strong>To order</strong></td><td>Everything that's low, with suggested quantities, ready to send to a supplier. A small number shows how many items are low.</td></tr>
+  <tr><td><strong>Reports</strong></td><td>How much was used per week or month, and how long stock will last.</td></tr>
+  <tr><td><strong>Settings → Team</strong> <span class="owner">OWNER</span></td><td>Approve new people and manage who can do what.</td></tr>
+  <tr><td><strong>Settings → Notifications</strong> <span class="owner">OWNER</span></td><td>The low-stock email.</td></tr>
+</table>
+
+<div class="grid2" style="align-items:start">
+  <div>
+    <h3>Your name, at the bottom of the menu</h3>
+    <p>Tap it to:</p>
+    <ul>
+      <li>switch between <strong>light and dark mode</strong>;</li>
+      <li><strong>sign out</strong>, which you should always do on a shared computer.</li>
+    </ul>
+    <figure><img src="img/user-menu.png" alt="User menu"></figure>
+  </div>
+  <figure class="phone" style="margin-top:0">
+    <img src="img/phone-dashboard.png" alt="Dashboard on a phone">
+    <img src="img/phone-menu.png" alt="Menu on a phone">
+  </figure>
+</div>
+<p style="text-align:center; font-size:9pt; color:var(--muted)">On a phone: the dashboard (left) and the menu opened with ☰ (right)</p>
+
+<!-- ============================== 4 ============================== -->
+<h1><span class="num">4</span>Dashboard</h1>
+<p class="lead">The first page after signing in. It answers: is anything low, is anything about to run out, and what happened recently?</p>
+<figure><img src="img/dashboard.png" alt="Dashboard"></figure>
+
+<ul>
+  <li><strong>The four tiles</strong> at the top: tap any of them to go to that list.
+    <ul>
+      <li><em>Products:</em> how many you track.</li>
+      <li><em>Running low:</em> at or below their alert level.</li>
+      <li><em>Out or below zero:</em> nothing left, or less than nothing (see section 5).</li>
+      <li><em>Waiting for review:</em> uploaded work orders not confirmed yet.</li>
+    </ul>
+  </li>
+  <li><strong>Running out soonest</strong> lists products expected to run out within 30 days at the pace of the last 30 days, plus anything already low.</li>
+  <li><strong>Recent activity</strong> shows the latest work orders (uploaded, deducted, reversed) and deliveries. Tap one to open it.</li>
+  <li><strong>Owners</strong> also see a yellow bar when someone is waiting for approval.</li>
+</ul>
+<div class="box tip">"Running out soonest" and Reports fill in as the team confirms work orders. In the first weeks there's little history, so they may show "nothing yet".</div>
+
+<!-- ============================== 5 ============================== -->
+<h1><span class="num">5</span>Stock</h1>
+<p class="lead">Every product, grouped by category (Core materials, Finish materials, Edge bands, Hardware…).</p>
+<figure><img src="img/stock.png" alt="Stock list"></figure>
+
+<h2>Reading the list</h2>
+<ul>
+  <li><strong>In stock:</strong> how much you have now.</li>
+  <li><strong>Alert at:</strong> when stock reaches this number, the product counts as low.</li>
+  <li><strong>Status:</strong>
+    <table style="margin-top:2mm">
+      <tr><td style="width:30%"><span class="pill p-ok">In stock</span></td><td>Above the alert level. Nothing to do.</td></tr>
+      <tr><td><span class="pill p-low">Low</span></td><td>At or below the alert level. Time to reorder; it's on the To order list.</td></tr>
+      <tr><td><span class="pill p-bad">Out of stock</span></td><td>Exactly zero.</td></tr>
+      <tr><td><span class="pill p-bad">Below zero</span></td><td>More was used than the app knew you had. Usually a delivery wasn't recorded, or the count was off. Count the shelf and correct it (section 7), or record the missing delivery (section 12).</td></tr>
+    </table>
+  </li>
+</ul>
+
+<h2>Finding a product</h2>
+<ul>
+  <li>Type in the <strong>search box</strong>: any part of the name, the brand or the code.</li>
+  <li>Use the <strong>filter buttons</strong> on the right: <span class="ui">All</span>, <span class="ui">Needs attention</span> (anything not "In stock"), <span class="ui">Low</span>, <span class="ui">Out or below zero</span>. <span class="ui">Retired</span> appears only if you have retired products.</li>
+</ul>
+
+<h2>Units: how things are counted</h2>
+<table>
+  <tr><th style="width:30%">Material</th><th>Counted in</th></tr>
+  <tr><td>Plywood, boards, laminates</td><td><strong>Sheets</strong></td></tr>
+  <tr><td>Edge bands (and other materials sold by length)</td><td><strong>Millimetres (mm).</strong> The app shows metres underneath to make it easy, e.g. "5,00,000 mm" with "500 m" below it. 1 m = 1,000 mm.</td></tr>
+  <tr><td>Hardware: screws, dowels, hinges, knobs…</td><td><strong>Pieces</strong> (or sets)</td></tr>
+</table>
+
+<h2>A product's page</h2>
+<p>Tap any product to open it. Owners also see the <span class="ui">Edit</span> and <span class="ui">Change stock</span> buttons here.</p>
+<figure><img src="img/product.png" alt="Product page"></figure>
+<ul>
+  <li>The three boxes show <strong>In stock</strong>, the <strong>alert level</strong>, and the <strong>usual order quantity</strong> used for the To order list.</li>
+  <li><strong>Stock history</strong> lists every change, newest first:
+    <table style="margin-top:2mm">
+      <tr><td style="width:32%">Opening stock</td><td>The first figure entered for this product.</td></tr>
+      <tr><td>Received</td><td>A delivery added stock, with the invoice number if one was entered.</td></tr>
+      <tr><td>Used in work order</td><td>A confirmed work order took stock out, with its name.</td></tr>
+      <tr><td>Work order reversed</td><td>An owner undid a work order and the stock was put back, with the reason.</td></tr>
+      <tr><td>Stock count</td><td>An owner corrected the figure, with the reason.</td></tr>
+    </table>
+  </li>
+</ul>
+
+<!-- ============================== 6 ============================== -->
+<h1><span class="num">6</span>Adding and editing products</h1>
+
+<h2>Add a product</h2>
+<p>Anyone on the team can add a product, for example a new material that turned up in a work order.</p>
+<div class="side">
+<ol class="steps">
+  <li>Go to <span class="ui">Stock</span> and tap <span class="ui">Add product</span> (top right).</li>
+  <li>Fill in the form (see the table below) and tap <span class="ui">Add product</span>.</li>
+  <li>You're taken to the new product's page. An owner then sets its opening stock (section 7).</li>
+</ol>
+<figure><img src="img/add-product.png" alt="Add a product form"></figure>
+</div>
+
+<table>
+  <tr><th style="width:34%">Field</th><th>What to enter</th></tr>
+  <tr><td><strong>Product name</strong></td><td>Write it <strong>exactly as it appears in Infurnia work orders</strong>, so they match automatically. Spacing and capital letters don't matter ("2 x22mm" and "2 x 22 mm" count as the same).</td></tr>
+  <tr><td><strong>Category</strong></td><td>Core materials, Finish materials, Edge bands, Hardware…</td></tr>
+  <tr><td><strong>Counted in</strong></td><td>Sheets, Millimetres (edge bands), Pieces, Sets, kg or Litres.</td></tr>
+  <tr><td><strong>Alert when stock is at or below</strong></td><td>The level at which you want to reorder. For edge bands, enter mm (100 m = 1,00,000 mm).</td></tr>
+  <tr><td><strong>Usual order quantity</strong></td><td>Optional. How much you normally buy at once; used for the To order suggestions.</td></tr>
+  <tr><td><strong>Brand, Sheet size, ERP code, Notes</strong></td><td>Optional details.</td></tr>
+</table>
+
+<h2>Edit a product <span class="owner">OWNER</span></h2>
+<div class="side">
+  <div>
+    <p>Open the product and tap <span class="ui">Edit</span>. Change anything and tap <span class="ui">Save changes</span>. Past stock history isn't affected.</p>
+    <ul>
+      <li><strong>Counted in</strong> can't be changed once a product has stock history, so old figures keep their meaning.</li>
+      <li><strong>Retire a product</strong> you no longer use: untick <span class="ui">Active</span> and save. It disappears from lists and work order matching but keeps its history. Find it again under the <span class="ui">Retired</span> filter, and tick <span class="ui">Active</span> to bring it back.</li>
+    </ul>
+    <div class="box warn">Products are never deleted. Retire them instead, so the history stays complete.</div>
+  </div>
+  <figure><img src="img/edit-product.png" alt="Edit product form"></figure>
+</div>
+
+<!-- ============================== 7 ============================== -->
+<h1><span class="num">7</span>Correcting a stock figure <span class="owner">OWNER</span></h1>
+<p class="lead">For when the number in the app doesn't match what's on the shelf. Example: the app says 50 sheets, you count 60.</p>
+
+<div class="side"><ol class="steps">
+  <li>Go to <span class="ui">Stock</span> and open the product.</li>
+  <li>Tap <span class="ui">Change stock</span> (top right). For a brand-new product the button is called <span class="ui">Set opening stock</span>.</li>
+  <li>Enter the <strong>quantity in stock now</strong>, e.g. 60. The app shows the difference ("That is +10 sheets compared with now").</li>
+  <li>Enter a <strong>reason</strong>, e.g. "Recounted the shelf" or "Typed wrong earlier". This isn't needed for opening stock.</li>
+  <li>Tap <span class="ui">Save</span>. The history shows a <em>Stock count</em> line with the change, your name and the reason.</li>
+</ol>
+<figure><img src="img/change-stock.png" alt="Change the stock figure"></figure></div>
+
+<div class="box stop"><span class="title">Use the right button</span>
+<ul>
+  <li><strong>New goods arrived</strong> from a supplier? Use <span class="ui">Receive stock</span> (section 12), not Change stock. That keeps the supplier, invoice and date on record.</li>
+  <li><strong>Material was used</strong> for a job? Use a work order (sections 9–11).</li>
+  <li><strong>Change stock</strong> is only for correcting a wrong figure.</li>
+</ul></div>
+
+<!-- ============================== 8 ============================== -->
+<h1><span class="num">8</span>Importing a product list <span class="owner">OWNER</span></h1>
+<p class="lead">To add many products at once, with their current quantities, from Excel or a CSV file.</p>
+
+<ol class="steps">
+  <li>Go to <span class="ui">Stock</span> and tap <span class="ui">Import list</span>.</li>
+  <li>Optional: tap <span class="ui">Download template</span> to get an example file with the right column headings.</li>
+  <li>Tap <span class="ui">Choose file</span> or drag your file in. Excel (.xlsx) and CSV work. Old .xls files don't: in Excel use <em>File → Save As → Excel Workbook (.xlsx)</em>.</li>
+  <li>Check the preview. Every row says <span class="pill p-ok">Ready</span>, <span class="pill p-grey">Skipped</span> (already in your list, or listed twice) or <span class="pill p-bad">Needs fixing</span> (with the reason).</li>
+  <li>Tap <span class="ui">Import N products</span>. Nothing is saved until you do.</li>
+</ol>
+<figure><img src="img/import.png" alt="Import product list"></figure>
+
+<table>
+  <tr><th style="width:30%">Column</th><th>Needed?</th></tr>
+  <tr><td>Name, Category, Unit</td><td><strong>Required.</strong> Unit can be written as sheets, mm, pcs, nos, sets… Edge bands may be given in metres ("m"); they're converted to mm.</td></tr>
+  <tr><td>Quantity, Min level</td><td>Recommended: the stock you have now, and the alert level.</td></tr>
+  <tr><td>Reorder qty, Brand, Sheet size, ERP code</td><td>Optional.</td></tr>
+</table>
+<div class="box tip">It's safe to import the same file twice: products that already exist are skipped.</div>
+
+<!-- ============================== 9 ============================== -->
+<h1><span class="num">9</span>Work orders: uploading</h1>
+<p class="lead">This is the main job of the app. When material is used for a job, upload that job's materials PDF. The app reads every item and quantity, you check them, and confirming takes them out of stock.</p>
+
+<div class="flow">
+  <div><b>1. Upload</b>From Google Drive or this computer, or type it in.</div>
+  <div class="arrow">·</div>
+  <div><b>2. Check</b>Each line is linked to one of your products.</div>
+  <div class="arrow">·</div>
+  <div><b>3. Confirm</b>The stock is deducted. Done.</div>
+</div>
+
+<div class="box warn"><span class="title">When should you confirm?</span>
+Confirm when the material is <strong>actually used</strong> for the job, not when a quote is sent. An uploaded work order can wait as a draft ("Waiting for review") for as long as you like; it doesn't change the stock until it's confirmed.</div>
+
+<h2>Upload a work order</h2>
+<ol class="steps">
+  <li>Go to <span class="ui">Work orders</span> and tap <span class="ui">Upload work order</span>.</li>
+  <li>Choose where the PDF is:
+    <ul>
+      <li><strong>From Google Drive:</strong> the first time, Google asks which account to use and for permission; tap <strong>Allow</strong>. Then pick the PDF. The app can only open the file you pick, never the rest of your Drive.</li>
+      <li><strong>From this computer:</strong> choose the PDF, or drag it onto the box.</li>
+    </ul>
+  </li>
+  <li>Wait a few seconds while the app checks the file, uploads it, reads the materials and matches them to your products.</li>
+  <li>The review screen opens (section 10).</li>
+</ol>
+<figure><img src="img/upload.png" alt="Upload a work order"></figure>
+
+<h2>Which files work?</h2>
+<table>
+  <tr><th style="width:40%">File</th><th>What happens</th></tr>
+  <tr><td><strong>Infurnia "Raw Materials List"</strong></td><td>Read exactly: every section (Core Materials, Finish Materials, Edge Bands, Hardwares…), every row, with quantities and units. The work order number, name and client are taken from the PDF. The "List of Units" pages are ignored. The app checks the row count of each section against the PDF.</td></tr>
+  <tr><td><strong>Other PDFs</strong> with a table of items and quantities (a requisition, quotation or BOM from other software)</td><td>Read as a general table. You'll see a note asking you to check every line carefully.</td></tr>
+  <tr><td><strong>Scans, photos, PDFs without a table</strong></td><td>The work order is created empty, with the PDF kept for reference. You add the items by hand with <span class="ui">Add item</span>.</td></tr>
+  <tr><td><strong>The same file again</strong></td><td>Refused, with a link to the work order it was uploaded as. Nothing can be deducted twice by accident.</td></tr>
+</table>
+
+<div class="side">
+  <div>
+    <h2 style="margin-top:0">No PDF at all?</h2>
+    <p>On the upload page, tap <span class="ui">Enter a work order by hand</span>. Give it a name (plus a number and client if you like), then add the items on the next screen with <span class="ui">Add item</span>.</p>
+  </div>
+  <figure><img src="img/by-hand.png" alt="Enter a work order by hand"></figure>
+</div>
+
+<!-- ============================== 10 ============================== -->
+<h1><span class="num">10</span>Work orders: checking the items</h1>
+<p class="lead">After uploading, you see every line of the PDF and which of your products it was linked to. Nothing has been deducted yet. Tap <span class="ui">Open PDF</span> (top right) at any time to compare with the original.</p>
+<figure><img src="img/review.png" alt="Review screen"></figure>
+
+<h2>The box at the top</h2>
+<ul>
+  <li><strong>Read completely:</strong> for Infurnia files, confirms every section's row count matched the PDF. Otherwise it lists what needs checking.</li>
+  <li><strong>Items linked:</strong> how many lines still need a product.</li>
+  <li><strong>Enough stock:</strong> warns if confirming would take any product below zero.</li>
+</ul>
+
+<h2>The table</h2>
+<table>
+  <tr><th style="width:28%">Column</th><th>Meaning</th></tr>
+  <tr><td>In the work order</td><td>The line exactly as written in the PDF, with its quantity (e.g. "19,945.6 mm", "2.297 ft", "20").</td></tr>
+  <tr><td>Product</td><td>Which of your products it was linked to, and how:
+    <span class="pill p-grey">Exact name</span> the names match;
+    <span class="pill p-grey">Recognised</span> the app learned this wording from an earlier work order;
+    <span class="pill p-grey">Chosen</span> someone picked it;
+    <span class="pill p-grey">New product</span> created from this line.</td></tr>
+  <tr><td>Will deduct</td><td>The amount that will be taken out, in the product's own unit. Edge bands in mm (with metres); feet and metres from the PDF are converted for you.</td></tr>
+  <tr><td>Stock after</td><td>What will be left. Shown in red if it goes below zero. Visible on wider screens.</td></tr>
+</table>
+
+<h2>Lines without a product (yellow)</h2>
+<p>Every line must be linked to a product, or left out, before you can confirm. You have five ways to do that:</p>
+<table>
+  <tr><th style="width:30%">Button</th><th>When to use it</th></tr>
+  <tr><td><strong>Did you mean…</strong></td><td>The app suggests similar products. If one is right, tap it. Suggestions are never applied automatically.</td></tr>
+  <tr><td><span class="ui">Choose product</span></td><td>Search your whole product list and pick the right one.</td></tr>
+  <tr><td><span class="ui">New product</span></td><td>The material isn't in your list yet. The form opens already filled in from the PDF; check it and save.</td></tr>
+  <tr><td><span class="ui">Add N missing products</span></td><td>Many lines are new, e.g. the first time a hardware list comes in. One table lets you create them all at once. Untick any that are really an existing product under another name. Owners can also enter how much is in stock now for each.</td></tr>
+  <tr><td><span class="ui">×</span> (leave out)</td><td>A material you don't keep in stock. It won't be deducted.</td></tr>
+</table>
+
+<div class="box tip"><span class="title">The app learns</span>
+When you link a line to a product, the app remembers that wording. Next time a PDF says the same thing, it's linked automatically and shows <span class="pill p-grey">Recognised</span>. The first few work orders take the most clicking; after that, most lines link by themselves.</div>
+
+<div class="grid2">
+  <figure class="dialog" style="margin-top:0"><img src="img/choose-product.png" alt="Choose product" style="width:100%"><figcaption>Choose product: suggestions first, then search</figcaption></figure>
+  <figure class="dialog" style="margin-top:0"><img src="img/add-item.png" alt="Add an item" style="width:100%"><figcaption>Add item (below the table): for anything that isn't in the PDF</figcaption></figure>
+</div>
+
+<figure><img src="img/add-missing.png" alt="Add missing products" style="width:88%; margin:0 auto"><figcaption>Add missing products: create many products at once</figcaption></figure>
+
+
+<!-- ============================== 11 ============================== -->
+<h1><span class="num">11</span>Work orders: confirming and fixing mistakes</h1>
+
+<h2>Confirm and deduct</h2>
+<ol class="steps">
+  <li>When every line is linked or left out, tap <span class="ui">Confirm and deduct stock</span> in the bar at the bottom.</li>
+  <li>Tap <span class="ui">Deduct stock</span> to confirm.</li>
+  <li>Done. The work order shows <span class="pill p-ok">Stock deducted</span>, and each product's history shows "Used in work order".</li>
+</ol>
+
+<h2>When there isn't enough stock</h2>
+<p>If a product would go below zero, a window lists what's short: how much is needed, how much you have, and the difference.</p>
+<ul>
+  <li><strong>Staff</strong> can't confirm. Ask an owner, or record the missing delivery first (section 12).</li>
+  <li><strong>Owners</strong> can tap <span class="ui">Confirm anyway</span> if the material really was used. Those products then show <span class="pill p-bad">Below zero</span> until you record the delivery or correct the count.</li>
+</ul>
+
+<div class="side">
+  <div>
+    <h2 style="margin-top:0">Throw away a draft</h2>
+    <p>Uploaded the wrong file? Before confirming, tap <span class="ui">Delete draft</span> at the bottom. The draft and its file are removed, and you can upload the same file again later.</p>
+  </div>
+  <figure><img src="img/delete-draft.png" alt="Delete this draft"></figure>
+</div>
+
+<h2>Undo a confirmed work order <span class="owner">OWNER</span></h2>
+<p>Confirmed something by mistake? Open the work order and tap <span class="ui">Reverse work order</span> (at the bottom), then enter a reason. Everything it took out is put back exactly. The work order stays in the list as <span class="pill p-grey">Reversed</span>, so the record is complete.</p>
+
+<div class="box warn">The same work order number can only be deducted once. To process an updated version of a work order, reverse the old one first.</div>
+
+<h2>The Work orders list</h2>
+<figure><img src="img/work-orders.png" alt="Work orders list"></figure>
+<p>Every work order with its status: <span class="pill p-low">Waiting for review</span>, <span class="pill p-ok">Stock deducted</span> or <span class="pill p-grey">Reversed</span>. A yellow note at the top tells you when some are waiting.</p>
+
+<!-- ============================== 12 ============================== -->
+<h1><span class="num">12</span>Receiving stock</h1>
+<p class="lead">When material arrives from a supplier, record it here so the stock goes up.</p>
+<ol class="steps">
+  <li>Go to <span class="ui">Receive stock</span> and tap <span class="ui">Receive stock</span>.</li>
+  <li><strong>Supplier:</strong> pick one from the list or type a new name; new names are remembered. <strong>Invoice number</strong> and <strong>notes</strong> are optional. The <strong>date</strong> is today unless you change it.</li>
+  <li>Tap <span class="ui">Add item</span>, find the product, and enter the <strong>quantity</strong> that arrived. For edge bands enter mm; the metres are shown beside it.</li>
+  <li>Optional: the <strong>price per unit</strong>. The delivery then shows a total.</li>
+  <li>Repeat for each item, then tap <span class="ui">Add to stock</span>.</li>
+</ol>
+<figure><img src="img/receive-form.png" alt="Receive stock form"></figure>
+<p>Past deliveries are listed under <span class="ui">Receive stock</span>; tap one to see what came in. Each product's history shows "Received" with the invoice number.</p>
+<div class="box tip">Coming from the To order list? Tap <span class="ui">Goods arrived</span> there, and this form opens with those products and quantities already filled in.</div>
+
+<!-- ============================== 13 ============================== -->
+<h1><span class="num">13</span>To order</h1>
+<p class="lead">Everything at or below its alert level, with a suggested quantity, ready to send to a supplier.</p>
+<figure><img src="img/to-order.png" alt="To order (nothing to order yet)"><figcaption>When nothing is low, the page says "Nothing to order"</figcaption></figure>
+
+<h2>When items are low</h2>
+<ul>
+  <li>Each low product is listed with its stock, its alert level and a <strong>suggested quantity</strong>. The suggestion is enough to get back to the alert level, plus the product's usual order quantity, which you set on the product's page.</li>
+  <li><strong>Untick</strong> anything you don't want to order now, and <strong>change any quantity</strong>. Edge bands are entered in <strong>metres</strong> here, because that's how they're ordered.</li>
+  <li>Then use the buttons:
+    <table style="margin-top:2mm">
+      <tr><td style="width:30%"><span class="ui">WhatsApp</span></td><td>Opens WhatsApp with the order list already written. Choose the supplier and send.</td></tr>
+      <tr><td><span class="ui">Copy</span></td><td>Copies the list to paste into an email or message.</td></tr>
+      <tr><td><span class="ui">Print / PDF</span></td><td>Prints the list, or choose "Save as PDF".</td></tr>
+      <tr><td><span class="ui">Goods arrived</span></td><td>When the order is delivered, opens Receive stock already filled in.</td></tr>
+    </table>
+  </li>
+</ul>
+
+<!-- ============================== 14 ============================== -->
+<h1><span class="num">14</span>Reports</h1>
+<p class="lead">How much material was used, and how long your stock will last at that pace.</p>
+<figure><img src="img/reports.png" alt="Reports"></figure>
+<ol class="steps">
+  <li>Choose the period at the top: <span class="ui">Last 30 days</span>, <span class="ui">Last 3 months</span> or <span class="ui">Last 12 months</span>. Everything on the page follows it.</li>
+  <li>The four numbers show work orders deducted, deliveries received, sheets used, and edge band used (in metres).</li>
+  <li>The two charts show <strong>sheets used</strong> (Core in blue, Finish in orange) and <strong>edge band used</strong> per week, or per month for the 12-month view. Point at or tap a column to see its numbers, or tap <span class="ui">Show as a table</span>.</li>
+  <li><strong>Usage by product</strong> lists each product's use, the number of work orders, stock now, and <strong>days left</strong>, soonest first:
+    <span class="pill p-bad">7 days or less</span> <span class="pill p-low">21 days or less</span>. "Not used" means no use in this period.</li>
+</ol>
+<div class="box tip">Only confirmed work orders count as use. Reversed work orders don't. Days left = stock now ÷ average daily use in the chosen period.</div>
+
+<!-- ============================== 15 ============================== -->
+<h1><span class="num">15</span>Low-stock emails <span class="owner">OWNER</span></h1>
+<p class="lead">Owners get an email when a product runs low, so nothing is forgotten.</p>
+<ul>
+  <li>The app checks every morning around <strong>9:00</strong>.</li>
+  <li>It emails <strong>on the morning something newly runs low</strong>, then <strong>once a week</strong> while anything stays low. It doesn't send the same list every day.</li>
+  <li>The email lists each low product with its stock and suggested order, and a button to open the To order list.</li>
+</ul>
+<figure><img src="img/notifications.png" alt="Notifications settings"></figure>
+<p>Under <span class="ui">Settings → Notifications</span> you can see who receives it (all active owners), send it right away with <span class="ui">Send the low-stock email now</span>, and check the recent emails.</p>
+<div class="box tip">Not getting the email? Check the spam folder, then tap "Send the low-stock email now" and look at the result in Recent emails.</div>
+
+<!-- ============================== 16 ============================== -->
+<h1><span class="num">16</span>Team <span class="owner">OWNER</span></h1>
+<p class="lead">Who can use the app, and what they're allowed to do.</p>
+<figure><img src="img/team.png" alt="Team"></figure>
+<ul>
+  <li><strong>Approve a new person:</strong> they sign up themselves (section 2) and appear here as "Waiting for approval". Tap <span class="ui">Approve</span>. They join as staff.</li>
+  <li><strong>Make someone an owner</strong> (or back to staff): tap <span class="key">⋮</span> next to them, then <span class="ui">Make owner</span> or <span class="ui">Change to staff</span>.</li>
+  <li><strong>Someone leaves:</strong> tap <span class="key">⋮</span>, then <span class="ui">Remove access</span>. They can no longer sign in, but everything they did stays in the history.</li>
+</ul>
+<div class="box warn">There must always be at least one owner, so the app won't let you remove the last one. It's a good idea to have two owners.</div>
+
+<!-- ============================== 17 ============================== -->
+<h1><span class="num">17</span>Good daily habits</h1>
+<p class="lead">Ten minutes a day keeps the numbers right.</p>
+
+<h2>Every day</h2>
+<ul>
+  <li><strong>When a job's material is used:</strong> upload its work order, check it and confirm. Don't leave drafts waiting for days.</li>
+  <li><strong>When a delivery arrives:</strong> record it in <span class="ui">Receive stock</span> the same day.</li>
+  <li>Glance at the <strong>Dashboard</strong>: anything running out soon?</li>
+</ul>
+
+<h2>Every week</h2>
+<ul>
+  <li>Open <span class="ui">To order</span> and send the list to suppliers.</li>
+  <li>Check <span class="ui">Work orders</span> for anything still "Waiting for review".</li>
+</ul>
+
+<h2>Every month</h2>
+<ul>
+  <li>Count a few shelves (start with the most-used items) and correct any difference with <span class="ui">Change stock</span>.</li>
+  <li>Look at <span class="ui">Reports</span>: are the alert levels right for how fast you use things?</li>
+</ul>
+
+<div class="box stop"><span class="title">Three rules that keep the stock correct</span>
+<ol style="margin:0">
+  <li>Material leaves only through a <strong>confirmed work order</strong>.</li>
+  <li>Material arrives only through <strong>Receive stock</strong>.</li>
+  <li><strong>Change stock</strong> is only for correcting a counting mistake, always with a reason.</li>
+</ol></div>
+
+<!-- ============================== 18 ============================== -->
+<h1><span class="num">18</span>Questions and problems</h1>
+
+<table>
+  <tr><th style="width:38%">Problem</th><th>What to do</th></tr>
+  <tr><td>"Waiting for approval" after signing up</td><td>An owner has to approve you under Settings → Team. Once they have, refresh the page.</td></tr>
+  <tr><td>"That email and password don't match"</td><td>Check the email for typos and try again. Forgot the password? Ask Kiran to reset it.</td></tr>
+  <tr><td>I can't see Change stock, Edit, Import list or Settings</td><td>Those are for owners only. Ask an owner to do it, or to make you an owner.</td></tr>
+  <tr><td>Google Drive: the Google window closes, or shows an error</td><td>Allow pop-ups for the site, pick your Google account and tap Allow. If it still fails, download the PDF and use <strong>From this computer</strong>, and take a screenshot of the error for Kiran.</td></tr>
+  <tr><td>"This exact file was already uploaded"</td><td>It has already been processed. Tap the link to open that work order.</td></tr>
+  <tr><td>"Stock has already been deducted for this work order number"</td><td>That work order was confirmed before. If this is an updated version, an owner reverses the old one first.</td></tr>
+  <tr><td>A line shows the wrong product</td><td>Tap <span class="ui">Change</span> under the product name and pick the right one.</td></tr>
+  <tr><td>"This line is measured in mm, but that product is counted in sheets"</td><td>You picked a product of the wrong type. Choose the correct product (e.g. the edge band, not the laminate sheet).</td></tr>
+  <tr><td>The quantity in the PDF couldn't be read</td><td>When you choose the product, the app asks you to enter the quantity.</td></tr>
+  <tr><td>"There isn't enough stock"</td><td>Record the missing delivery first, or ask an owner to <strong>Confirm anyway</strong> if the material was really used.</td></tr>
+  <tr><td>A product shows "Below zero"</td><td>A delivery wasn't recorded, or the count was off. Record the delivery, or an owner counts the shelf and uses Change stock.</td></tr>
+  <tr><td>I confirmed the wrong work order</td><td>An owner opens it and taps <strong>Reverse work order</strong>; everything is put back.</td></tr>
+  <tr><td>A PDF from another company was read wrongly</td><td>Fix the lines on the review screen, or leave them out and use Add item. Send the PDF to Kiran so the reader can be improved.</td></tr>
+  <tr><td>The numbers look wrong for a product</td><td>Open the product and read its Stock history: every change is there with who and why.</td></tr>
+</table>
+
+<p style="margin-top:5mm">For anything else, contact the person who set up the app (Kiran).</p>
+
+<!-- ============================== 19 ============================== -->
+<h1><span class="num">19</span>Quick reference</h1>
+<p class="lead">Print this page and keep it near the computer.</p>
+<div class="qr">
+<table>
+  <tr><th>I want to…</th><th>Go to</th></tr>
+  <tr><td>Take material out for a job</td><td>Work orders → Upload work order → check the lines → Confirm and deduct stock</td></tr>
+  <tr><td>Record a delivery</td><td>Receive stock → Receive stock → supplier + items → Add to stock</td></tr>
+  <tr><td>See what to reorder</td><td>To order → adjust → WhatsApp / Copy / Print</td></tr>
+  <tr><td>Check how much of something we have</td><td>Stock → search → open the product</td></tr>
+  <tr><td>See why a number changed</td><td>Stock → open the product → Stock history</td></tr>
+  <tr><td>Add a new material</td><td>Stock → Add product</td></tr>
+  <tr><td>Correct a wrong figure (owner)</td><td>Stock → open the product → Change stock → new figure + reason</td></tr>
+  <tr><td>Undo a confirmed work order (owner)</td><td>Work orders → open it → Reverse work order → reason</td></tr>
+  <tr><td>Throw away an unconfirmed upload</td><td>Open the work order → Delete draft</td></tr>
+  <tr><td>Work order without a PDF</td><td>Work orders → Upload work order → Enter a work order by hand</td></tr>
+  <tr><td>See usage and days of stock left</td><td>Reports → choose the period</td></tr>
+  <tr><td>Let a new person in (owner)</td><td>They sign up → Settings → Team → Approve</td></tr>
+  <tr><td>Dark mode / sign out</td><td>Your name at the bottom of the menu</td></tr>
+</table>
+
+<h3>Statuses</h3>
+<p>
+  <span class="pill p-ok">In stock</span> fine ·
+  <span class="pill p-low">Low</span> reorder ·
+  <span class="pill p-bad">Out of stock</span> none left ·
+  <span class="pill p-bad">Below zero</span> record a delivery or recount
+</p>
+<p>
+  <span class="pill p-low">Waiting for review</span> uploaded, not deducted ·
+  <span class="pill p-ok">Stock deducted</span> confirmed ·
+  <span class="pill p-grey">Reversed</span> undone by an owner
+</p>
+
+<h3>Units</h3>
+<p>Boards: <strong>sheets</strong> · Edge bands: <strong>mm</strong> (1 m = 1,000 mm; 1 ft = 304.8 mm) · Hardware: <strong>pieces</strong> or <strong>sets</strong></p>
+
+<p style="margin-top:6mm; font-size:12pt"><strong>modulr-stock.vercel.app</strong></p>
+</div>
+
+</body>
+</html>
