@@ -14,7 +14,10 @@ export function SendNowButton({ disabled }: { disabled: boolean }) {
       onClick={() =>
         startTransition(async () => {
           const result = await sendDigestNow();
-          if (result.status === "sent") toast.success(`Sent to ${result.recipients.join(", ")} (${result.count} items).`);
+          if (result.status === "sent") {
+            toast.success(`Sent to ${result.recipients.join(", ")} (${result.count} items).`);
+            if (result.notDelivered.length) toast.warning(`Not delivered to ${result.notDelivered.join("; ")}`);
+          }
           else if (result.status === "skipped") toast.info(result.reason);
           else toast.error(result.reason);
         })

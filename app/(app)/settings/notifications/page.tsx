@@ -42,7 +42,10 @@ export default async function NotificationsPage() {
         <Card>
           <CardHeader>
             <CardTitle>Low-stock email</CardTitle>
-            <CardDescription>Sent to every active owner: {(owners ?? []).map((o) => o.email).join(", ") || "nobody yet"}.</CardDescription>
+            <CardDescription>
+              Sent to every active owner: {(owners ?? []).map((o) => o.email).join(", ") || "nobody yet"}. On the email
+              service&apos;s free plan, only the address the email account was created with receives it.
+            </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
             <ul className="space-y-2 text-sm">

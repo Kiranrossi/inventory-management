@@ -6,7 +6,7 @@ import { type LowItem, renderDigest, shouldSendDigest } from "./digest";
 import { sendEmail } from "./email";
 
 export type DigestResult =
-  | { status: "sent"; recipients: string[]; count: number }
+  | { status: "sent"; recipients: string[]; count: number; notDelivered: string[] }
   | { status: "skipped"; reason: string }
   | { status: "failed"; reason: string };
 
@@ -59,12 +59,27 @@ export async function runLowStockDigest({ force = false }: { force?: boolean } =
   }
   if (items.length === 0) return { status: "skipped", reason: "Nothing is low right now, so there is nothing to email." };
 
-  const error = await sendEmail({ to: recipients, ...renderDigest(items, appUrl()) });
+  // One email per owner, so an address the email service refuses (on Resend's
+  // free plan, anyone but the account's own address) never blocks the others.
+  const message = renderDigest(items, appUrl());
+  const delivered: string[] = [];
+  const failures: string[] = [];
+  for (const to of recipients) {
+    const error = await sendEmail({ to: [to], ...message });
+    if (error) failures.push(`${to}: ${error}`);
+    else delivered.push(to);
+  }
+
+  // Logged as sent when anyone got it, so the "only when something new"
+  // rule isn't reset by an address that can never be delivered to.
   await admin.from("notification_log").insert({
     kind: force ? "test" : "low_stock_digest",
-    recipients,
+    recipients: delivered.length ? delivered : recipients,
     product_ids: items.map((i) => i.id),
-    error,
+    error: delivered.length ? null : failures.join(" · "),
   });
-  return error ? { status: "failed", reason: error } : { status: "sent", recipients, count: items.length };
+  if (failures.length) console.warn("Low-stock email not delivered to:", failures.join(" · "));
+  return delivered.length
+    ? { status: "sent", recipients: delivered, count: items.length, notDelivered: failures }
+    : { status: "failed", reason: failures.join(" · ") };
 }
